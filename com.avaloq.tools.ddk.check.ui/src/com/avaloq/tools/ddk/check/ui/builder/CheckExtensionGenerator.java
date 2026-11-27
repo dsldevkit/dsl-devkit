@@ -34,7 +34,6 @@ import org.eclipse.emf.common.util.Diagnostic;
 import org.eclipse.emf.common.util.URI;
 import org.eclipse.emf.common.util.WrappedException;
 import org.eclipse.emf.ecore.EValidator;
-import org.eclipse.pde.core.IBaseModel;
 import org.eclipse.pde.core.plugin.IFragmentModel;
 import org.eclipse.pde.core.plugin.IPlugin;
 import org.eclipse.pde.core.plugin.IPluginAttribute;
@@ -54,10 +53,6 @@ import org.eclipse.pde.internal.core.plugin.WorkspacePluginModel;
 import org.eclipse.pde.internal.core.plugin.WorkspacePluginModelBase;
 import org.eclipse.pde.internal.core.project.PDEProject;
 import org.eclipse.pde.internal.ui.PDEPlugin;
-import org.eclipse.pde.internal.ui.util.ModelModification;
-import org.eclipse.pde.internal.ui.util.PDEModelUtility;
-import org.eclipse.swt.SWTException;
-import org.eclipse.ui.PlatformUI;
 import org.eclipse.xtext.builder.IXtextBuilderParticipant.IBuildContext;
 import org.eclipse.xtext.resource.IEObjectDescription;
 import org.eclipse.xtext.resource.IResourceDescription.Delta;
@@ -342,17 +337,20 @@ class CheckExtensionGenerator {
     }
 
     IFile file = getPluginFile(uri);
-    if (!validPluginFile(file)) {
-      createNewFile(catalog, file, monitor);
-    } else {
-      if (!catalogValidates(catalog)) {
-        removeExtensions(file, catalog, monitor);
+    try {
+      if (!validPluginFile(file)) {
+        createNewFile(catalog, file, monitor);
       } else {
-        updateExtensions(file, catalog, monitor);
-        // TODO improve by only updating the manifest if the validator extension has changed..
+        if (!catalogValidates(catalog)) {
+          removeExtensions(file, catalog, monitor);
+        } else {
+          updateExtensions(file, catalog, monitor);
+          // TODO improve by only updating the manifest if the validator extension has changed..
+        }
       }
+    } finally {
+      mergeManifest(catalog, monitor); // also when the plug-in file could not be edited
     }
-    mergeManifest(catalog, monitor);
   }
 
   /**
@@ -405,24 +403,10 @@ class CheckExtensionGenerator {
       manager.sortAllExtensions(pluginModel, monitor);
       ModelSaver.saveIfChanged(pluginModel);
     } else {
-      final ModelModification modification = new ModelModification(pluginXmlFile) {
-        @Override
-        protected void modifyModel(final IBaseModel model, final IProgressMonitor monitor) throws CoreException {// NOPMD NPath complexity
-          if (!(model instanceof IPluginModelBase)) {
-            return;
-          }
-          IPluginModelBase pluginModel = (IPluginModelBase) model;
-          manager.updateExtensions(catalog, pluginModel, monitor);
-          manager.addExtensions(catalog, pluginModel, monitor);
-          manager.sortAllExtensions(pluginModel, monitor);
-        }
-
-        @Override
-        public boolean saveOpenEditor() {
-          return false; // do nothing with any open editor...
-        }
-      };
-      modifyModel(modification, monitor);
+      modifyPluginXml(pluginXmlFile, monitor, pluginModel -> {
+        manager.updateExtensions(catalog, pluginModel, monitor);
+        manager.addExtensions(catalog, pluginModel, monitor);
+      }, pluginModel -> manager.sortAllExtensions(pluginModel, monitor));
     }
   }
 
@@ -460,26 +444,13 @@ class CheckExtensionGenerator {
       }
       ModelSaver.saveIfChanged(pluginModel);
     } else {
-      final ModelModification mod = new ModelModification(file) {
-        @Override
-        protected void modifyModel(final IBaseModel model, final IProgressMonitor monitor) throws CoreException {
-          if (!(model instanceof IPluginModelBase)) {
-            return;
-          }
-          IPluginModelBase pluginModel = (IPluginModelBase) model;
-          if (object instanceof IEObjectDescription) {
-            manager.removeExtensions((IEObjectDescription) object, pluginModel, monitor); // called when catalog is deleted
-          } else if (object instanceof CheckCatalog) {
-            manager.removeExtensions((CheckCatalog) object, pluginModel, monitor); // called in order to remove extensions in an invalid model
-          }
+      modifyPluginXml(file, monitor, pluginModel -> {
+        if (object instanceof IEObjectDescription) {
+          manager.removeExtensions((IEObjectDescription) object, pluginModel, monitor); // called when catalog is deleted
+        } else if (object instanceof CheckCatalog) {
+          manager.removeExtensions((CheckCatalog) object, pluginModel, monitor); // called in order to remove extensions in an invalid model
         }
-
-        @Override
-        public boolean saveOpenEditor() {
-          return false; // prevent modifications to open plugin manifest editor; the editor will become dirty once the modification is performed
-        }
-      };
-      modifyModel(mod, monitor);
+      });
     }
   }
 
@@ -518,33 +489,26 @@ class CheckExtensionGenerator {
   }
 
   /**
-   * Performs modifications to the Plugin Model.
+   * Applies modifications to a {@code plugin.xml} file: to the file itself, on this thread, or to the project's open plug-in manifest editor if that has
+   * unsaved changes.
    *
-   * @param modification
-   *          a modification
+   * @param pluginXmlFile
+   *          the {@code plugin.xml} file
    * @param monitor
    *          progress monitor
+   * @param modifications
+   *          the modifications, in the order to apply them
+   * @throws CoreException
+   *           if the file or the editor's model cannot be edited
    * @throws OperationCanceledException
    *           if the operation was canceled
    */
-  void modifyModel(final ModelModification modification, final IProgressMonitor monitor) {
+  private void modifyPluginXml(final IFile pluginXmlFile, final IProgressMonitor monitor, final PluginXmlEditor.Modification... modifications) throws CoreException {
     if (monitor.isCanceled()) {
       throw new OperationCanceledException();
     }
-    try {
-      PlatformUI.getWorkbench().getDisplay().syncExec(new Runnable() {
-        @Override
-        public void run() {
-          PDEModelUtility.modifyModel(modification, monitor);
-        }
-      });
-    } catch (SWTException e) {
-      // If the build was cancelled while in syncExec() it will throw an SWTException
-      if (monitor.isCanceled()) {
-        throw new OperationCanceledException(); // NOPMD PreserveStackTrace - SWTException is just the cancellation signal
-      } else {
-        throw e;
-      }
+    if (!OpenManifestEditor.modifyIfUnsaved(pluginXmlFile, modifications)) {
+      PluginXmlEditor.modify(pluginXmlFile, modifications);
     }
   }
 
