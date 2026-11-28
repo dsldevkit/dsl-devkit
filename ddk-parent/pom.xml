@@ -238,7 +238,11 @@
         <configuration>
           <timestampProvider>jgit</timestampProvider>
           <jgit.dirtyWorkingTree>${jgit.dirtyWorkingTree}</jgit.dirtyWorkingTree>
-          <jgit.ignore>.project</jgit.ignore> <!-- not packaged, so it must not change the qualifier -->
+          <!-- not packaged, so they must not change the qualifier -->
+          <jgit.ignore>
+            .project
+            **/.settings/.gitignore
+          </jgit.ignore>
           <format>'v'yyyyMMdd-HHmm</format>
           <archive>
             <manifestEntries>
