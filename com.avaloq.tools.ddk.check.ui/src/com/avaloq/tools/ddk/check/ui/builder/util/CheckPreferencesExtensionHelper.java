@@ -12,14 +12,19 @@ package com.avaloq.tools.ddk.check.ui.builder.util;
 
 import java.util.List;
 
+import org.eclipse.core.resources.IProject;
+import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.CoreException;
+import org.eclipse.emf.common.util.URI;
+import org.eclipse.jdt.core.IJavaProject;
+import org.eclipse.jdt.core.JavaCore;
+import org.eclipse.jdt.core.JavaModelException;
 import org.eclipse.pde.core.plugin.IPluginElement;
 import org.eclipse.pde.core.plugin.IPluginExtension;
 import org.eclipse.xtext.util.Strings;
 
 import com.avaloq.tools.ddk.check.check.CheckCatalog;
 import com.avaloq.tools.ddk.check.generator.CheckGeneratorNaming;
-import com.google.common.collect.Iterables;
 import com.google.common.collect.Lists;
 
 
@@ -62,11 +67,38 @@ public final class CheckPreferencesExtensionHelper extends AbstractCheckExtensio
    */
   @Override
   protected void doUpdateExtension(final CheckCatalog catalog, final IPluginExtension extension, final Iterable<IPluginElement> elements) throws CoreException {
-    // The preference extension must define an initializer and a scope plugin element
+    // The preference extension defines an initializer, and the check configuration scope if its class is available
     extension.setName(getExtensionPointName(catalog));
-    updateInitializerElement(catalog, Iterables.get(elements, 0));
-    if (Iterables.size(elements) == 2) {
-      updateScopeElement(Iterables.get(elements, 1));
+    IPluginElement initializer = getInitializerElement(elements);
+    if (initializer == null) {
+      extension.add(updateInitializerElement(catalog, extension.getModel().getFactory().createElement(extension)));
+    } else {
+      updateInitializerElement(catalog, initializer);
+    }
+    // An existing scope is kept: the class may not be found while the classpath is still being resolved
+    if (isScopeMissing(catalog, elements)) {
+      extension.add(updateScopeElement(extension.getModel().getFactory().createElement(extension)));
+    }
+  }
+
+  /**
+   * Whether the check configuration scope class is on the Java build path of the catalog's project.
+   *
+   * @param catalog
+   *          the check catalog
+   * @return {@code true} if the preferences extension can declare the check configuration scope
+   */
+  private boolean isScopeAvailable(final CheckCatalog catalog) {
+    URI uri = catalog.eResource() == null ? null : catalog.eResource().getURI();
+    if (uri == null || !uri.isPlatformResource()) {
+      return false;
+    }
+    IProject project = ResourcesPlugin.getWorkspace().getRoot().getProject(URI.decode(uri.segment(1)));
+    IJavaProject javaProject = JavaCore.create(project);
+    try {
+      return javaProject.exists() && javaProject.findType(CHECK_CONFIGURATION_PREFS) != null;
+    } catch (JavaModelException e) {
+      return false;
     }
   }
 
@@ -113,7 +145,8 @@ public final class CheckPreferencesExtensionHelper extends AbstractCheckExtensio
    * @return {@code true}, if given plugin extension element is up to date
    */
   private boolean initializerClassMatches(final IPluginElement element, final String initializerClassName) {
-    return element != null && Strings.equal(element.getAttribute(CLASS_ATTRIBUTE_TAG).getValue(), initializerClassName);
+    return element != null && element.getAttribute(CLASS_ATTRIBUTE_TAG) != null
+        && Strings.equal(element.getAttribute(CLASS_ATTRIBUTE_TAG).getValue(), initializerClassName);
   }
 
   /**
@@ -134,11 +167,9 @@ public final class CheckPreferencesExtensionHelper extends AbstractCheckExtensio
   public Iterable<IPluginElement> getElements(final CheckCatalog catalog, final IPluginExtension extension) throws CoreException {
     List<IPluginElement> result = Lists.newArrayList();
     result.add(updateInitializerElement(catalog, extension.getModel().getFactory().createElement(extension)));
-
-    // if (CheckProjectUtil.typeExists(catalog, CHECK_CONFIGURATION_PREFS)) {
-    // TODO should only use the check configuration scope if corresponding class is available
-    result.add(updateScopeElement(extension.getModel().getFactory().createElement(extension)));
-    // }
+    if (isScopeAvailable(catalog)) {
+      result.add(updateScopeElement(extension.getModel().getFactory().createElement(extension)));
+    }
 
     return result;
   }
@@ -181,12 +212,42 @@ public final class CheckPreferencesExtensionHelper extends AbstractCheckExtensio
     return null;
   }
 
+  /**
+   * Gets the check configuration scope element.
+   *
+   * @param elements
+   *          the elements
+   * @return the scope element, or {@code null} if there is none
+   */
+  private IPluginElement getScopeElement(final Iterable<IPluginElement> elements) {
+    for (IPluginElement e : elements) {
+      if (SCOPE_ELEMENT_TAG.equals(e.getName()) && e.getAttribute(NAME_ATTRIBUTE_TAG) != null
+          && CHECK_CONFIGURATION_SCOPE.equals(e.getAttribute(NAME_ATTRIBUTE_TAG).getValue())) {
+        return e;
+      }
+    }
+    return null;
+  }
+
+  /**
+   * Whether the check configuration scope can be declared and is not declared yet.
+   *
+   * @param catalog
+   *          the check catalog
+   * @param elements
+   *          the elements of the preferences extension
+   * @return {@code true} if the scope has to be added
+   */
+  private boolean isScopeMissing(final CheckCatalog catalog, final Iterable<IPluginElement> elements) {
+    return getScopeElement(elements) == null && isScopeAvailable(catalog);
+  }
+
   @Override
   public boolean isExtensionUpdateRequired(final CheckCatalog catalog, final IPluginExtension extension, final Iterable<IPluginElement> elements) {
     // @Format-Off
     return PREFERENCES_EXTENSION_POINT_ID.equals(extension.getPoint())
         && (!extensionNameMatches(extension, catalog)
-        || Iterables.size(elements) != 2
+        || isScopeMissing(catalog, elements)
         || !initializerClassMatches(getInitializerElement(elements), getTargetClassName(catalog)));
     // @Format-On
   }
