@@ -469,6 +469,35 @@
         <jgit.dirtyWorkingTree>warning</jgit.dirtyWorkingTree>
       </properties>
     </profile>
+    <!--
+      Opt-in profile that reruns the MWE2 workflows of the bundles that declare executions for it, each from its
+      bundle's directory and with the classpath Tycho derives from that bundle's MANIFEST.MF. See "Regenerating
+      Sources" in AGENTS.md.
+    -->
+    <profile>
+      <id>regenerate</id>
+      <properties>
+        <!-- The workflows modify the tree while later modules compute their qualifier. -->
+        <jgit.dirtyWorkingTree>warning</jgit.dirtyWorkingTree>
+        <mwe2.launcher>-Xmx3g -cp "%classpath${path.separator}${project.basedir}/../com.avaloq.tools.ddk.workflow/antlr-generator-3.2.0-patch.jar" org.eclipse.emf.mwe2.launch.runtime.Mwe2Launcher</mwe2.launcher>
+      </properties>
+      <build>
+        <pluginManagement>
+          <plugins>
+            <plugin>
+              <groupId>org.codehaus.mojo</groupId>
+              <artifactId>exec-maven-plugin</artifactId>
+              <version>3.8.0</version>
+              <configuration>
+                <executable>${java.home}/bin/java</executable>
+                <workingDirectory>${project.basedir}</workingDirectory>
+                <classpathScope>compile</classpathScope>
+              </configuration>
+            </plugin>
+          </plugins>
+        </pluginManagement>
+      </build>
+    </profile>
     <profile>
       <activation>
         <os>
