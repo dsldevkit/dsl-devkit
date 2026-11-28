@@ -93,6 +93,12 @@ jobs:
       - name: Fail on missing surefire reports
         if: always()
         run: bash .github/scripts/check-surefire-reports.sh
+      - name: Fail on missing or failed SpotBugs reports
+        if: always()
+        run: bash .github/scripts/check-analysis-reports.sh spotbugs
+      - name: Fail on missing or failed Checkstyle reports
+        if: always()
+        run: bash .github/scripts/check-analysis-reports.sh checkstyle
       - name: Archive Tycho Surefire Plugin
         if: ${{ failure() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7
