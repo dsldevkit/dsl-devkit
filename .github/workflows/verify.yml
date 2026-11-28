@@ -17,6 +17,16 @@ jobs:
           java-version: '21'
       - name: Set up Workspace Environment Variable
         run: echo "WORKSPACE=${{ github.workspace }}" >> $GITHUB_ENV
+      - name: Restore Maven dependency cache
+        # Restore-only, exactly as in maven-verify: path and key must mirror snapshot.yml.
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-maven-publish-${{ hashFiles('**/pom.xml', '**/*.target') }}
+          restore-keys: ${{ runner.os }}-maven-publish-
+      - name: Drop cached p2 metadata for the DDK update site
+        # As in maven-verify: Tycho never revalidates the cached entries of these moving sites.
+        run: rm -rf ~/.m2/repository/.cache/tycho/https/dsldevkit.github.io ~/.m2/repository/.cache/tycho/https/ddk.tools.avaloq.com
       - name: PMD Check
         # The only PMD and CPD gate: it compiles first, so PMD resolves all types.
         run: ./mvnw compile pmd:check pmd:cpd-check -Dpmd.failOnViolation=false -f ./ddk-parent/pom.xml --batch-mode --fail-at-end -T 2
@@ -34,6 +44,16 @@ jobs:
           java-version: '21'
       - name: Set up Workspace Environment Variable
         run: echo "WORKSPACE=${{ github.workspace }}" >> $GITHUB_ENV
+      - name: Restore Maven dependency cache
+        # Restore-only, exactly as in maven-verify: path and key must mirror snapshot.yml.
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-maven-publish-${{ hashFiles('**/pom.xml', '**/*.target') }}
+          restore-keys: ${{ runner.os }}-maven-publish-
+      - name: Drop cached p2 metadata for the DDK update site
+        # As in maven-verify: Tycho never revalidates the cached entries of these moving sites.
+        run: rm -rf ~/.m2/repository/.cache/tycho/https/dsldevkit.github.io ~/.m2/repository/.cache/tycho/https/ddk.tools.avaloq.com
       - name: Checkstyle Check
         run: ./mvnw checkstyle:check -Dcheckstyle.failOnViolation=false -f ./ddk-parent/pom.xml --batch-mode --fail-at-end
       - name: Fail on Checkstyle violations and missing reports
