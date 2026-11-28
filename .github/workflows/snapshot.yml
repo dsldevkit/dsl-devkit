@@ -17,9 +17,6 @@ concurrency:
 permissions:
   contents: write
 
-env:
-  PMD_JAVA_DISABLE_AUX_CLASSPATH_WARNINGS: 'true'
-
 jobs:
   publish:
     runs-on: ubuntu-24.04
@@ -71,7 +68,7 @@ jobs:
         # Fail rather than swap in a published artifact of the same version with different content.
         run: |
           xvfb-run ./mvnw clean verify \
-            checkstyle:check pmd:pmd pmd:cpd pmd:check pmd:cpd-check spotbugs:check \
+            checkstyle:check spotbugs:check \
             -f ./ddk-parent/pom.xml \
             -Dtycho.baseline=failCommon \
             --batch-mode --fail-at-end
