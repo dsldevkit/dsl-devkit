@@ -244,6 +244,7 @@
           <!-- not packaged, so they must not change the qualifier -->
           <jgit.ignore>
             .project
+            *.launch
             **/.settings/.gitignore
           </jgit.ignore>
           <format>'v'yyyyMMdd-HHmm</format>
