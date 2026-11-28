@@ -37,8 +37,11 @@ This creates a local mirror of `.agents/skills/` at `.claude/skills/` (gitignore
 Use the Maven Wrapper (`./mvnw`, or `mvnw.cmd` on Windows). It pins Maven 3.9.x: Maven 3.10 cannot build this project yet (eclipse-tycho/tycho#6399).
 
 ```bash
-# Full CI build (Linux - requires xvfb for UI tests)
-xvfb-run ./mvnw clean verify checkstyle:check pmd:pmd pmd:cpd pmd:check pmd:cpd-check spotbugs:check -f ./ddk-parent/pom.xml --batch-mode --fail-at-end
+# CI build: compile, tests, Checkstyle and SpotBugs (Linux - requires xvfb for UI tests)
+xvfb-run ./mvnw clean verify checkstyle:check spotbugs:check -f ./ddk-parent/pom.xml --batch-mode --fail-at-end
+
+# CI PMD and CPD check (compiles first, as PMD needs the classpath)
+./mvnw compile pmd:check pmd:cpd-check -f ./ddk-parent/pom.xml --batch-mode --fail-at-end
 
 # Windows build
 mvnw.cmd clean verify -f ./ddk-parent/pom.xml
@@ -49,8 +52,8 @@ mvnw.cmd clean verify -f ./ddk-parent/pom.xml
 # Build specific module
 ./mvnw clean verify -f ./ddk-parent/pom.xml -pl :com.avaloq.tools.ddk.xtext
 
-# Run only quality checks (after initial build)
-./mvnw checkstyle:check pmd:check spotbugs:check -f ./ddk-parent/pom.xml
+# Run only quality checks
+./mvnw compile checkstyle:check pmd:check pmd:cpd-check spotbugs:check -f ./ddk-parent/pom.xml
 ```
 
 ## Quality Tools
@@ -130,7 +133,7 @@ These directories contain generated code - do not edit manually:
 ### Fixing PMD Violations
 1. Check ruleset at `ddk-configuration/pmd/ruleset.xml`
 2. Violations in generated code (`src-gen/`) are excluded
-3. Run `./mvnw pmd:check -f ./ddk-parent/pom.xml` to verify fixes
+3. Run `./mvnw compile pmd:check pmd:cpd-check -f ./ddk-parent/pom.xml` to verify fixes
 
 ### Fixing Checkstyle Violations
 1. Check config at `ddk-configuration/checkstyle/avaloq.xml`

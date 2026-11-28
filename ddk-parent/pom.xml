@@ -33,8 +33,10 @@
     <compiler.showWarnings>true</compiler.showWarnings>
     <pmd.ruleset>${workspace}/ddk-configuration/pmd/ruleset.xml</pmd.ruleset>
     <pmd.cpd.min>100</pmd.cpd.min>
+    <pmd.failOnViolation>true</pmd.failOnViolation>
     <checkstyle.configLocation>${workspace}/ddk-configuration/checkstyle/avaloq.xml</checkstyle.configLocation>
     <checkstyle.test.configLocation>${workspace}/ddk-configuration/checkstyle/avaloq-test.xml</checkstyle.test.configLocation>
+    <checkstyle.failOnViolation>true</checkstyle.failOnViolation>
     <spotbugs.excludeFilterFile>${workspace}/ddk-configuration/findbugs/exclusion-filter.xml</spotbugs.excludeFilterFile>
     <spotbugs.maxHeap>2048</spotbugs.maxHeap>
 
@@ -362,11 +364,12 @@
           </dependency>
         </dependencies>
         <configuration>
+          <!-- .github/scripts/check-analysis-reports.sh mirrors the failure criteria: every violation and duplication counts. -->
           <targetJdk>${java-version}</targetJdk>
           <minimumTokens>${pmd.cpd.min}</minimumTokens>
           <skipPmdError>false</skipPmdError>
           <renderProcessingErrors>false</renderProcessingErrors>
-          <failOnViolation>true</failOnViolation>
+          <failOnViolation>${pmd.failOnViolation}</failOnViolation>
           <printFailingErrors>true</printFailingErrors>
           <verbose>true</verbose>
           <linkXRef>false</linkXRef>
@@ -394,8 +397,9 @@
           </dependency>
         </dependencies>
         <configuration>
+          <!-- .github/scripts/check-analysis-reports.sh mirrors violationSeverity. -->
           <violationSeverity>warning</violationSeverity>
-          <failOnViolation>true</failOnViolation>
+          <failOnViolation>${checkstyle.failOnViolation}</failOnViolation>
           <logViolationsToConsole>true</logViolationsToConsole>
           <consoleOutput>true</consoleOutput>
           <linkXRef>false</linkXRef>
