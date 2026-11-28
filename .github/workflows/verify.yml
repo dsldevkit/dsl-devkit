@@ -207,7 +207,8 @@ jobs:
         if: failure()
         run: bash .github/scripts/diagnose-maven-download.sh
       - name: Regenerate sources
-        run: bash .github/scripts/regenerate.sh
+        # The Check builder runs in an Eclipse workbench, which needs a display.
+        run: xvfb-run bash .github/scripts/regenerate.sh
       - name: Fail on generated sources out of sync
         run: |
           git status --porcelain --untracked-files=all
