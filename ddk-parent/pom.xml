@@ -419,6 +419,7 @@
         </dependencies>
         <configuration>
           <failOnError>true</failOnError>
+          <noClassOk>true</noClassOk>
           <maxHeap>${spotbugs.maxHeap}</maxHeap>
           <maxRank>15</maxRank>
           <threshold>Low</threshold>
