@@ -364,6 +364,7 @@
         <configuration>
           <targetJdk>${java-version}</targetJdk>
           <minimumTokens>${pmd.cpd.min}</minimumTokens>
+          <skipPmdError>false</skipPmdError>
           <renderProcessingErrors>false</renderProcessingErrors>
           <failOnViolation>true</failOnViolation>
           <printFailingErrors>true</printFailingErrors>
