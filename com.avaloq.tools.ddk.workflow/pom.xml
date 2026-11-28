@@ -10,4 +10,60 @@
   <groupId>com.avaloq.tools.ddk</groupId>
   <artifactId>com.avaloq.tools.ddk.workflow</artifactId>
   <packaging>eclipse-plugin</packaging>
+
+  <profiles>
+    <profile>
+      <id>regenerate</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.codehaus.mojo</groupId>
+            <artifactId>exec-maven-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>GenerateExpression</id>
+                <phase>process-classes</phase>
+                <goals>
+                  <goal>exec</goal>
+                </goals>
+                <configuration>
+                  <commandlineArgs>${mwe2.launcher} src/com/avaloq/tools/ddk/workflow/GenerateExpression.mwe2</commandlineArgs>
+                </configuration>
+              </execution>
+              <execution>
+                <id>GenerateScope</id>
+                <phase>process-classes</phase>
+                <goals>
+                  <goal>exec</goal>
+                </goals>
+                <configuration>
+                  <commandlineArgs>${mwe2.launcher} src/com/avaloq/tools/ddk/workflow/GenerateScope.mwe2</commandlineArgs>
+                </configuration>
+              </execution>
+              <execution>
+                <id>ModelInference</id>
+                <phase>process-classes</phase>
+                <goals>
+                  <goal>exec</goal>
+                </goals>
+                <configuration>
+                  <commandlineArgs>${mwe2.launcher} src/com/avaloq/tools/ddk/workflow/ModelInference.mwe2</commandlineArgs>
+                </configuration>
+              </execution>
+              <execution>
+                <id>TypeModel</id>
+                <phase>process-classes</phase>
+                <goals>
+                  <goal>exec</goal>
+                </goals>
+                <configuration>
+                  <commandlineArgs>${mwe2.launcher} src/com/avaloq/tools/ddk/workflow/TypeModel.mwe2</commandlineArgs>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
 </project>
