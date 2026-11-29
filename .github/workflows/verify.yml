@@ -48,6 +48,10 @@ jobs:
           # qualifiers and making compare-version-with-baselines fail on unchanged
           # bundles ("Only qualifier changed"). snapshot.yml already fetches full history.
           fetch-depth: 0
+      - name: Check that the queue commit is in a later minute than its base
+        # Qualifiers have minute resolution and the queue timestamps its commits when they enter the queue.
+        if: github.event_name == 'merge_group'
+        run: bash .github/scripts/check-queue-minute.sh "${{ github.event.merge_group.base_sha }}" "${{ github.event.merge_group.head_sha }}"
       - name: Set up JDK 21
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880  # v6.3.0
         with:
