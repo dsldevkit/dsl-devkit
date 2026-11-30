@@ -11,6 +11,7 @@
 package com.avaloq.tools.ddk.xtext.format.jvmmodel;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
@@ -38,6 +39,8 @@ import com.avaloq.tools.ddk.xtext.test.jupiter.AbstractXtextTest;
  */
 @SuppressWarnings("nls")
 public class FormatJvmModelInferrerTest extends AbstractXtextTest {
+
+  private static final String BODY = "a;";
 
   private final FormatJvmModelInferrer inferrer = getXtextTestUtil().get(FormatJvmModelInferrer.class);
 
@@ -70,5 +73,16 @@ public class FormatJvmModelInferrerTest extends AbstractXtextTest {
     final JvmGenericType type = TypesFactory.eINSTANCE.createJvmGenericType();
     assertDoesNotThrow(() -> inferrer.inferConstants(format, type), "inferConstants must not fail on a value-less constant");
     assertFalse(type.getMembers().contains(null), "the inferred type must not contain a null member");
+  }
+
+  /**
+   * The trailing line break of a method body is removed whichever line separator it uses.
+   */
+  @Test
+  public void testFixLastLine() {
+    assertEquals(BODY, inferrer.fixLastLine(BODY + "\n"), "LF");
+    assertEquals(BODY, inferrer.fixLastLine(BODY + "\r\n"), "CRLF");
+    assertEquals(BODY, inferrer.fixLastLine(BODY + "\r"), "CR");
+    assertEquals(BODY, inferrer.fixLastLine(BODY), "No trailing line break");
   }
 }

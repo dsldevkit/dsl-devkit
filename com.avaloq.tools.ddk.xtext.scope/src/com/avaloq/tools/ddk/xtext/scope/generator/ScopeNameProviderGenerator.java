@@ -10,6 +10,8 @@
  *******************************************************************************/
 package com.avaloq.tools.ddk.xtext.scope.generator;
 
+import static com.avaloq.tools.ddk.xtext.formatting.LfLineSeparatorInformation.LF;
+
 import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -82,7 +84,7 @@ public class ScopeNameProviderGenerator {
    * @return the method body, never {@code null}
    */
   public CharSequence internalGetNameFunctionsBody(final ScopeModel model) {
-    final StringConcatenation builder = new StringConcatenation();
+    final StringConcatenation builder = new StringConcatenation(LF);
     if (model.getNaming() != null) {
       final Set<EPackage> packages = new LinkedHashSet<>();
       for (final NamingDefinition definition : model.getNaming().getNamings()) {
@@ -143,7 +145,7 @@ public class ScopeNameProviderGenerator {
 
   public CharSequence nameFunctions(final Naming it, final ScopeModel model, final String contextName,
       final EClass contextType) {
-    final StringConcatenation builder = new StringConcatenation();
+    final StringConcatenation builder = new StringConcatenation(LF);
     builder.append("java.util.Arrays.asList(");
     boolean hasElements = false;
     for (final NamingExpression n : it.getNames()) {
@@ -189,7 +191,7 @@ public class ScopeNameProviderGenerator {
   }
 
   protected String _nameFunction(final FeatureCall it, final ScopeModel model, final String contextName, final EClass contextType) {
-    final StringConcatenation builder = new StringConcatenation();
+    final StringConcatenation builder = new StringConcatenation(LF);
     final ScopeTranslationContext currentContext = newContext(it, contextName, contextType);
     builder.newLineIfNotEmpty();
     if ((it.getTarget() == null || isThisCall(it.getTarget())) && compiler.isSimpleFeatureCall(it, currentContext)) {
@@ -208,7 +210,7 @@ public class ScopeNameProviderGenerator {
   }
 
   protected String _nameFunction(final OperationCall it, final ScopeModel model, final String contextName, final EClass contextType) {
-    final StringConcatenation builder = new StringConcatenation();
+    final StringConcatenation builder = new StringConcatenation(LF);
     final ScopeTranslationContext currentContext = newContext(it, contextName, contextType);
     builder.newLineIfNotEmpty();
     if (compiler.isCompilable(it, currentContext)) {

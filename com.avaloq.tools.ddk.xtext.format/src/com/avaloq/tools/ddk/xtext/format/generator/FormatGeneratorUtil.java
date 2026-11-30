@@ -226,4 +226,20 @@ public final class FormatGeneratorUtil {
     return matcherType == MatcherType.BETWEEN || matcherType == MatcherType.RANGE;
   }
 
+  /**
+   * Removes one trailing line break from the given text, whichever line separator it uses.
+   *
+   * @param text
+   *          the text, must not be {@code null}
+   * @return the text without its trailing line break, or the text itself if it does not end with one
+   */
+  public static String stripTrailingLineBreak(final String text) {
+    if (text.endsWith("\r\n")) {
+      return text.substring(0, text.length() - 2);
+    } else if (text.endsWith("\n") || text.endsWith("\r")) {
+      return text.substring(0, text.length() - 1);
+    }
+    return text;
+  }
+
 }

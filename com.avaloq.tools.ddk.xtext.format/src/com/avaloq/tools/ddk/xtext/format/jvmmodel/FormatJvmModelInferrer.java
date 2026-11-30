@@ -10,6 +10,8 @@
  *******************************************************************************/
 package com.avaloq.tools.ddk.xtext.format.jvmmodel;
 
+import static com.avaloq.tools.ddk.xtext.formatting.LfLineSeparatorInformation.LF;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -413,7 +415,7 @@ public class FormatJvmModelInferrer extends AbstractModelInferrer {
   }
 
   public String generateJavaDoc(final String description, final Map<String, String> parameters) {
-    StringConcatenation builder = new StringConcatenation();
+    StringConcatenation builder = new StringConcatenation(LF);
     builder.append(description);
     builder.newLineIfNotEmpty();
     builder.newLine();
@@ -713,11 +715,7 @@ public class FormatJvmModelInferrer extends AbstractModelInferrer {
   }
 
   public String fixLastLine(final String content) {
-    if (content.endsWith("\r\n")) {
-      return content.substring(0, content.length() - 2);
-    } else {
-      return content;
-    }
+    return FormatGeneratorUtil.stripTrailingLineBreak(content);
   }
 
   protected CharSequence _directive(final SpecificDirective dir, final String partialName) {
@@ -737,7 +735,7 @@ public class FormatJvmModelInferrer extends AbstractModelInferrer {
     } else if (dir.getSubGroup() != null) {
       return directive(dir.getSubGroup(), partialName + getDirectiveName(dir));
     } else {
-      StringConcatenation builder = new StringConcatenation();
+      StringConcatenation builder = new StringConcatenation(LF);
       for (final GrammarRuleDirective d : dir.getDirectives()) {
         builder.append(directive(d, partialName + getDirectiveName(dir)));
       }
@@ -746,7 +744,7 @@ public class FormatJvmModelInferrer extends AbstractModelInferrer {
   }
 
   protected CharSequence _directive(final KeywordPair dir, final String partialName) {
-    StringConcatenation builder = new StringConcatenation();
+    StringConcatenation builder = new StringConcatenation(LF);
     builder.append("// ");
     builder.append(locatorString(dir));
     builder.newLineIfNotEmpty();
@@ -774,7 +772,7 @@ public class FormatJvmModelInferrer extends AbstractModelInferrer {
   }
 
   public CharSequence matchLookup(final MatcherList matcherList, final EList<GrammarElementLookup> elements, final String partialName) {
-    StringConcatenation builder = new StringConcatenation();
+    StringConcatenation builder = new StringConcatenation(LF);
     if (!elements.isEmpty()) {
       if (!Iterables.isEmpty(Iterables.filter(elements, e -> e.getRule() != null))) {
         builder.append("// ");
@@ -832,7 +830,7 @@ public class FormatJvmModelInferrer extends AbstractModelInferrer {
   }
 
   protected CharSequence _matchLookupPartial(final ColumnLocator columnLocator, final Matcher matcher, final String eobjectTypeName, final String partialName) {
-    StringConcatenation builder = new StringConcatenation();
+    StringConcatenation builder = new StringConcatenation(LF);
     if ("before".equals(matcher.getType().getLiteral())) {
       builder.append("config.setColumn(");
       builder.append(getValueOrConstant(columnLocator.getValue()));
@@ -890,7 +888,7 @@ public class FormatJvmModelInferrer extends AbstractModelInferrer {
   }
 
   protected CharSequence _matchLookupPartial(final OffsetLocator offsetLocator, final Matcher matcher, final String eobjectTypeName, final String partialName) {
-    StringConcatenation builder = new StringConcatenation();
+    StringConcatenation builder = new StringConcatenation(LF);
     if ("before".equals(matcher.getType().getLiteral())) {
       builder.append("config.setColumn(");
       builder.append(getValueOrConstant(offsetLocator.getValue()));
@@ -944,7 +942,7 @@ public class FormatJvmModelInferrer extends AbstractModelInferrer {
   }
 
   protected CharSequence _matchLookupPartial(final EObject locator, final Matcher matcher, final String eobjectTypeName, final String partialName) {
-    StringConcatenation builder = new StringConcatenation();
+    StringConcatenation builder = new StringConcatenation(LF);
     builder.append("config.");
     builder.append(locator(matcher, matcher.getLocator(), partialName));
     builder.append(".");
@@ -956,7 +954,7 @@ public class FormatJvmModelInferrer extends AbstractModelInferrer {
   }
 
   public CharSequence matchReference(final MatcherList matcherList, final EList<? extends EObject> elements, final String partialName) {
-    StringConcatenation builder = new StringConcatenation();
+    StringConcatenation builder = new StringConcatenation(LF);
     if (!elements.isEmpty()) {
       for (final Matcher matcher : matcherList.getMatchers()) {
         if (Boolean.TRUE.equals(FormatGeneratorUtil.isTwoArgumentMatcherType(matcher.getType()))) {
@@ -974,7 +972,7 @@ public class FormatJvmModelInferrer extends AbstractModelInferrer {
   }
 
   public CharSequence match(final Matcher matcher, final EObject element1, final EObject element2, final EObject locator, final String partialName) {
-    StringConcatenation builder = new StringConcatenation();
+    StringConcatenation builder = new StringConcatenation(LF);
     builder.append("config.");
     builder.append(locator(matcher, matcher.getLocator(), partialName));
     builder.append(".");
@@ -990,7 +988,7 @@ public class FormatJvmModelInferrer extends AbstractModelInferrer {
   }
 
   protected CharSequence _match(final Matcher matcher, final EObject element, final Locator locator, final String partialName) {
-    StringConcatenation builder = new StringConcatenation();
+    StringConcatenation builder = new StringConcatenation(LF);
     builder.append("config.");
     builder.append(locator(matcher, matcher.getLocator(), partialName));
     builder.append(".");
@@ -1004,7 +1002,7 @@ public class FormatJvmModelInferrer extends AbstractModelInferrer {
   }
 
   protected CharSequence _match(final Matcher matcher, final EObject element, final NoFormatLocator locator, final String partialName) {
-    StringConcatenation builder = new StringConcatenation();
+    StringConcatenation builder = new StringConcatenation(LF);
     builder.append("config.");
     builder.append(locator(matcher, matcher.getLocator(), partialName));
     builder.append(".");
@@ -1018,7 +1016,7 @@ public class FormatJvmModelInferrer extends AbstractModelInferrer {
   }
 
   protected CharSequence _match(final Matcher matcher, final EObject element, final ColumnLocator locator, final String partialName) {
-    StringConcatenation builder = new StringConcatenation();
+    StringConcatenation builder = new StringConcatenation(LF);
     if ("before".equals(matcher.getType().getLiteral())) {
       if (locator.getParameter() != null) {
         builder.append("config.setColumn(");
@@ -1135,7 +1133,7 @@ public class FormatJvmModelInferrer extends AbstractModelInferrer {
   }
 
   protected CharSequence _match(final Matcher matcher, final EObject element, final OffsetLocator locator, final String partialName) {
-    StringConcatenation builder = new StringConcatenation();
+    StringConcatenation builder = new StringConcatenation(LF);
     if ("before".equals(matcher.getType().getLiteral())) {
       builder.append("config.setColumn(");
       builder.append(getValueOrConstant(locator.getValue()));
@@ -1189,7 +1187,7 @@ public class FormatJvmModelInferrer extends AbstractModelInferrer {
   }
 
   protected CharSequence _match(final Matcher matcher, final EObject element, final IndentLocator locator, final String partialName) {
-    StringConcatenation builder = new StringConcatenation();
+    StringConcatenation builder = new StringConcatenation(LF);
     builder.append("config.");
     builder.append(locator(matcher, matcher.getLocator(), partialName));
     builder.append(".");
@@ -1207,7 +1205,7 @@ public class FormatJvmModelInferrer extends AbstractModelInferrer {
   }
 
   protected CharSequence _elementAccess(final GrammarElementLookup grammarElementLookup) {
-    StringConcatenation builder = new StringConcatenation();
+    StringConcatenation builder = new StringConcatenation(LF);
     if (grammarElementLookup.getRule() != null) {
       builder.append("elements.findRuleCalls(");
       builder.append(grammarAccess.gaElementsAccessor(grammarElementLookup.getRule()));
@@ -1252,7 +1250,7 @@ public class FormatJvmModelInferrer extends AbstractModelInferrer {
   }
 
   protected CharSequence _locator(final Matcher matcher, final SpaceLocator spaceLocator, final String partialName) {
-    StringConcatenation builder = new StringConcatenation();
+    StringConcatenation builder = new StringConcatenation(LF);
     if (spaceLocator.isNoSpace()) {
       builder.append("setNoSpace(");
       if (matcher.getCondition() != null) {
@@ -1275,7 +1273,7 @@ public class FormatJvmModelInferrer extends AbstractModelInferrer {
   }
 
   protected CharSequence _locator(final Matcher matcher, final RightPaddingLocator rightPaddingLocator, final String partialName) {
-    StringConcatenation builder = new StringConcatenation();
+    StringConcatenation builder = new StringConcatenation(LF);
     builder.append("setRightPadding(");
     builder.append(getValueOrConstant(rightPaddingLocator.getValue()));
     if (matcher.getCondition() != null) {
@@ -1288,7 +1286,7 @@ public class FormatJvmModelInferrer extends AbstractModelInferrer {
   }
 
   protected CharSequence _locator(final Matcher matcher, final LinewrapLocator linewrapLocator, final String partialName) {
-    StringConcatenation builder = new StringConcatenation();
+    StringConcatenation builder = new StringConcatenation(LF);
     if (linewrapLocator.isNoLinewrap()) {
       builder.append("setNoLinewrap(");
       if (matcher.getCondition() != null) {
@@ -1330,7 +1328,7 @@ public class FormatJvmModelInferrer extends AbstractModelInferrer {
   }
 
   protected CharSequence _locator(final Matcher matcher, final ColumnLocator columnLocator, final String partialName) {
-    StringConcatenation builder = new StringConcatenation();
+    StringConcatenation builder = new StringConcatenation(LF);
     builder.append("setColumn(");
     builder.append(getValueOrConstant(columnLocator.getValue()));
     builder.append(", ");
@@ -1349,7 +1347,7 @@ public class FormatJvmModelInferrer extends AbstractModelInferrer {
   }
 
   protected CharSequence _locator(final Matcher matcher, final OffsetLocator offsetLocator, final String partialName) {
-    StringConcatenation builder = new StringConcatenation();
+    StringConcatenation builder = new StringConcatenation(LF);
     builder.append("setColumn(");
     builder.append(getValueOrConstant(offsetLocator.getValue()));
     builder.append(", ");
@@ -1366,7 +1364,7 @@ public class FormatJvmModelInferrer extends AbstractModelInferrer {
   }
 
   protected CharSequence _locator(final Matcher matcher, final IndentLocator indentLocator, final String partialName) {
-    StringConcatenation builder = new StringConcatenation();
+    StringConcatenation builder = new StringConcatenation(LF);
     if (indentLocator.isIncrement()) {
       builder.append("setIndentationIncrement(");
     } else {
@@ -1393,7 +1391,7 @@ public class FormatJvmModelInferrer extends AbstractModelInferrer {
   }
 
   protected CharSequence _locator(final Matcher matcher, final NoFormatLocator noFormatLocator, final String partialName) {
-    StringConcatenation builder = new StringConcatenation();
+    StringConcatenation builder = new StringConcatenation(LF);
     builder.append("setNoFormat(");
     if (matcher.getCondition() != null) {
       builder.append("new ");

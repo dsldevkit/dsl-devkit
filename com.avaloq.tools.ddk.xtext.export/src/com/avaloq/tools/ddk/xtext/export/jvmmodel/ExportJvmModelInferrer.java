@@ -10,6 +10,8 @@
  *******************************************************************************/
 package com.avaloq.tools.ddk.xtext.export.jvmmodel;
 
+import static com.avaloq.tools.ddk.xtext.formatting.LfLineSeparatorInformation.LF;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -757,7 +759,7 @@ public class ExportJvmModelInferrer extends AbstractModelInferrer {
     final List<Export> types = model.getExports();
     final Set<EClass> exportedEClasses = types.stream().map(Export::getType).collect(Collectors.toCollection(LinkedHashSet::new));
     final ListMultimap<EPackage, Export> exportsMap = exportGeneratorX.sortedExportsByEPackage(types);
-    final StringConcatenation builder = new StringConcatenation();
+    final StringConcatenation builder = new StringConcatenation(LF);
     builder.append("org.eclipse.emf.ecore.EClass eClass = object.eClass();");
     builder.newLine();
     builder.append("org.eclipse.emf.ecore.EPackage ePackage = eClass.getEPackage();");
@@ -818,7 +820,7 @@ public class ExportJvmModelInferrer extends AbstractModelInferrer {
    * @return the Java source fragment, never {@code null}
    */
   private CharSequence qualifiedNameBody(final ExportModel model, final Export c) {
-    final StringConcatenation builder = new StringConcatenation();
+    final StringConcatenation builder = new StringConcatenation(LF);
     builder.append(generatorUtilX.javaContributorComment(generatorUtilX.location(c)));
     builder.newLineIfNotEmpty();
     if (c.getNaming() != null) {
@@ -856,7 +858,7 @@ public class ExportJvmModelInferrer extends AbstractModelInferrer {
    */
   private CharSequence exportedEClassesInitializer(final ExportModel model) {
     final Map<EClass, Export> e = exportGeneratorX.typeMap(model.getExports(), exportGeneratorX.getGrammar(model));
-    final StringConcatenation builder = new StringConcatenation();
+    final StringConcatenation builder = new StringConcatenation(LF);
     builder.append("com.google.common.collect.ImmutableSet.copyOf(new org.eclipse.emf.ecore.EClass[] {");
     builder.newLine();
     builder.append("  ");
@@ -885,7 +887,7 @@ public class ExportJvmModelInferrer extends AbstractModelInferrer {
    */
   private CharSequence strategySwitchInitializer(final ExportModel model, final EPackage p) {
     final List<Export> types = model.getExports();
-    final StringConcatenation builder = new StringConcatenation();
+    final StringConcatenation builder = new StringConcatenation(LF);
     builder.append("new ");
     builder.append(genModelUtil.qualifiedSwitchClassName(p));
     builder.append("<Boolean>() {");
@@ -1023,7 +1025,7 @@ public class ExportJvmModelInferrer extends AbstractModelInferrer {
   private CharSequence generateCaseBody(final ExportModel model, final Export c) {
     final List<EAttribute> a = c.getAllEAttributes();
     final List<UserData> d = exportGeneratorX.allUserData(c);
-    final StringConcatenation builder = new StringConcatenation();
+    final StringConcatenation builder = new StringConcatenation(LF);
     final boolean hasExportedData = !a.isEmpty() || !d.isEmpty();
     final boolean hasFingerprintOrLookup = c.isFingerprint() || c.isResourceFingerprint() || c.isLookup();
     if (hasExportedData || hasFingerprintOrLookup) {
@@ -1176,7 +1178,7 @@ public class ExportJvmModelInferrer extends AbstractModelInferrer {
    * @return the Java source fragment, never {@code null}
    */
   private CharSequence strategyDoCreateBody(final ExportModel model) {
-    final StringConcatenation builder = new StringConcatenation();
+    final StringConcatenation builder = new StringConcatenation(LF);
     builder.append("try {");
     builder.newLine();
     builder.append("  ");
@@ -1236,7 +1238,7 @@ public class ExportJvmModelInferrer extends AbstractModelInferrer {
    * @return the Java source fragment, never {@code null}
    */
   private CharSequence fingerprintSwitchInitializer(final ExportModel model, final EPackage p) {
-    final StringConcatenation builder = new StringConcatenation();
+    final StringConcatenation builder = new StringConcatenation(LF);
     builder.append("new ");
     builder.append(genModelUtil.qualifiedSwitchClassName(p));
     builder.append("<com.google.common.hash.Hasher>() {");
@@ -1316,7 +1318,7 @@ public class ExportJvmModelInferrer extends AbstractModelInferrer {
    * @return the Java source fragment, never {@code null}
    */
   private CharSequence fingerprintMethodBody(final ExportModel model) {
-    final StringConcatenation builder = new StringConcatenation();
+    final StringConcatenation builder = new StringConcatenation(LF);
     builder.append("hasherAccess.set(hasher);");
     builder.newLine();
     if (!model.getInterfaces().isEmpty()) {
@@ -1389,7 +1391,7 @@ public class ExportJvmModelInferrer extends AbstractModelInferrer {
   private CharSequence appendFragmentSegmentBody(final ExportModel model, final Collection<Export> fingerprintedExports) {
     final Map<EClass, Export> typeMap = exportGeneratorX.typeMap(fingerprintedExports, exportGeneratorX.getGrammar(model));
     final ListMultimap<EPackage, Export> sortedExportsMap = exportGeneratorX.sortedExportsByEPackage(fingerprintedExports);
-    final StringConcatenation builder = new StringConcatenation();
+    final StringConcatenation builder = new StringConcatenation(LF);
     builder.append("org.eclipse.emf.ecore.EClass eClass = object.eClass();");
     builder.newLine();
     builder.append("org.eclipse.emf.ecore.EPackage ePackage = eClass.getEPackage();");

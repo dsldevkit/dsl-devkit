@@ -12,6 +12,7 @@ package com.avaloq.tools.ddk.check.jvmmodel;
 
 import static com.avaloq.tools.ddk.util.Strings.toFirstLower;
 import static com.avaloq.tools.ddk.util.Strings.toFirstUpper;
+import static com.avaloq.tools.ddk.xtext.formatting.LfLineSeparatorInformation.LF;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -150,7 +151,7 @@ public class CheckJvmModelInferrer extends AbstractModelInferrer {
           }
         }
         jvmTypesBuilder.setInitializer(it1, appendable -> {
-          final StringConcatenation builder = new StringConcatenation();
+          final StringConcatenation builder = new StringConcatenation(LF);
           builder.append("ImmutableMap.<String, String>builderWithExpectedSize(" + sortedUniqueQualifiedIssueCodeNamesAndLabels.entrySet().size() + ")\n");
           for (final Map.Entry<String, String> qualifiedIssueCodeNameAndLabel : sortedUniqueQualifiedIssueCodeNamesAndLabels.entrySet()) {
             builder.append("  ");
@@ -168,7 +169,7 @@ public class CheckJvmModelInferrer extends AbstractModelInferrer {
         });
       }));
       it.getMembers().add(jvmTypesBuilder.toMethod(catalog, checkGeneratorNaming.fieldGetterName(checkGeneratorNaming.issueCodeToLabelMapFieldName()), issueCodeToLabelMapTypeRef, it1 -> {
-        final StringConcatenation builder = new StringConcatenation();
+        final StringConcatenation builder = new StringConcatenation(LF);
         builder.append("Get map of issue code to label for ");
         builder.append(catalog.getName());
         builder.append(".");
@@ -418,7 +419,7 @@ public class CheckJvmModelInferrer extends AbstractModelInferrer {
 
     // The lambda captures nothing, so it is not allocated for every check and object.
     out.newLine();
-    final StringConcatenation builder = new StringConcatenation();
+    final StringConcatenation builder = new StringConcatenation(LF);
     builder.append("validate(");
     builder.append(jMethodName);
     builder.append(", ");
@@ -635,7 +636,7 @@ public class CheckJvmModelInferrer extends AbstractModelInferrer {
         }
         final String javaDefaultValue = checkGeneratorNaming.preferenceInitializerClassName(catalog) + "." + defaultName;
         members.add(jvmTypesBuilder.toMethod(parameter, checkGeneratorNaming.formalParameterGetterName(parameter), returnType, it -> {
-          final StringConcatenation builder = new StringConcatenation();
+          final StringConcatenation builder = new StringConcatenation(LF);
           builder.append("Gets the run-time value of formal parameter <em>");
           builder.append(parameter.getName());
           builder.append("</em>. The value");
@@ -676,7 +677,7 @@ public class CheckJvmModelInferrer extends AbstractModelInferrer {
     final JvmTypeReference severityType = checkedTypeRef(check, SeverityKind.class);
     if (severityType != null) {
       members.add(jvmTypesBuilder.toMethod(check, "get" + toFirstUpper(check.getName(), Locale.ENGLISH) + "SeverityKind", severityType, it -> {
-        final StringConcatenation builder = new StringConcatenation();
+        final StringConcatenation builder = new StringConcatenation(LF);
         builder.append("Gets the {@link SeverityKind severity kind} of check");
         builder.newLine();
         builder.append("<em>");
@@ -713,7 +714,7 @@ public class CheckJvmModelInferrer extends AbstractModelInferrer {
           it.getParameters().add(jvmTypesBuilder.toParameter(check, "context", eObjectTypeRef));
         }
         jvmTypesBuilder.setBody(it, appendable -> {
-          final StringConcatenation bodyBuilder = new StringConcatenation();
+          final StringConcatenation bodyBuilder = new StringConcatenation(LF);
           bodyBuilder.append("final int result = checkConfigurationStoreService.getCheckConfigurationStore(context).getInt(\"");
           bodyBuilder.append(CheckPropertiesGenerator.checkSeverityKey(check));
           bodyBuilder.append("\", ");
@@ -773,7 +774,7 @@ public class CheckJvmModelInferrer extends AbstractModelInferrer {
         it.setVisibility(JvmVisibility.PRIVATE);
         it.getParameters().add(jvmTypesBuilder.toParameter(catalog, "preferences", prefStore));
         jvmTypesBuilder.setBody(it, appendable -> {
-          final StringConcatenation builder = new StringConcatenation();
+          final StringConcatenation builder = new StringConcatenation(LF);
           for (final Check c : allChecks) {
             builder.newLineIfNotEmpty();
             builder.append("preferences.putInt(\"");
@@ -802,7 +803,7 @@ public class CheckJvmModelInferrer extends AbstractModelInferrer {
                   final List<JvmTypeReference> args = ((JvmParameterizedTypeReference) jvmType).getArguments();
                   if (args != null && args.size() == 1) {
                     final String baseTypeName = IterableExtensions.head(args).getSimpleName();
-                    final StringConcatenation builder = new StringConcatenation();
+                    final StringConcatenation builder = new StringConcatenation(LF);
                     builder.append("preferences.put(\"");
                     builder.append(key);
                     builder.append("\", com.avaloq.tools.ddk.check.runtime.configuration.CheckPreferencesHelper.marshal");
@@ -813,7 +814,7 @@ public class CheckJvmModelInferrer extends AbstractModelInferrer {
                     builder.newLineIfNotEmpty();
                     appendable.append(builder);
                   } else {
-                    final StringConcatenation builder = new StringConcatenation();
+                    final StringConcatenation builder = new StringConcatenation(LF);
                     builder.append("// Found ");
                     builder.append(key);
                     builder.append(" with ");
@@ -834,7 +835,7 @@ public class CheckJvmModelInferrer extends AbstractModelInferrer {
                   } else {
                     operation = "put";
                   }
-                  final StringConcatenation builder = new StringConcatenation();
+                  final StringConcatenation builder = new StringConcatenation(LF);
                   builder.append("preferences.");
                   builder.append(operation);
                   builder.append("(\"");
