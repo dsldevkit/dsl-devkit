@@ -10,6 +10,8 @@
  *******************************************************************************/
 package com.avaloq.tools.ddk.check.generator;
 
+import static com.avaloq.tools.ddk.xtext.formatting.LfLineSeparatorInformation.LF;
+
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -92,7 +94,7 @@ public class CheckGenerator extends JvmModelGenerator {
    * @return the HTML page contents
    */
   public CharSequence compileDoc(final CheckCatalog catalog) {
-    StringConcatenation builder = new StringConcatenation();
+    StringConcatenation builder = new StringConcatenation(LF);
     builder.append("<!DOCTYPE html>");
     builder.newLine();
     builder.append("<html lang=\"en\">");
@@ -207,7 +209,7 @@ public class CheckGenerator extends JvmModelGenerator {
    * @return the HTML body fragment
    */
   public CharSequence bodyDoc(final CheckCatalog catalog) {
-    StringConcatenation builder = new StringConcatenation();
+    StringConcatenation builder = new StringConcatenation(LF);
     for (final Check check : catalog.getChecks()) {
       builder.append(checkArticle(check));
       builder.newLineIfNotEmpty();
@@ -251,7 +253,7 @@ public class CheckGenerator extends JvmModelGenerator {
    * @return the HTML article fragment
    */
   private CharSequence checkArticle(final Check check) {
-    StringConcatenation builder = new StringConcatenation();
+    StringConcatenation builder = new StringConcatenation(LF);
     builder.append("<article class=\"check\" id=\"");
     builder.append(CheckDocumentationTemplates.htmlEscape(checkGeneratorNaming.getContextId(check)));
     builder.append("\">");
@@ -307,7 +309,7 @@ public class CheckGenerator extends JvmModelGenerator {
       return CheckGeneratorExtensions.issueName(issue);
     };
     final Map<String, String> allIssueNames = IterableExtensions.toMap(allIssues, keyFunction, valueFunction);
-    StringConcatenation builder = new StringConcatenation();
+    StringConcatenation builder = new StringConcatenation(LF);
     if (!StringExtensions.isNullOrEmpty(catalog.getPackageName())) {
       builder.append("package ");
       builder.append(catalog.getPackageName());
@@ -361,7 +363,7 @@ public class CheckGenerator extends JvmModelGenerator {
    * Generates the Java standalone setup class which will be called by the ServiceRegistry.
    */
   public CharSequence compileStandaloneSetup(final CheckCatalog catalog) {
-    StringConcatenation builder = new StringConcatenation();
+    StringConcatenation builder = new StringConcatenation(LF);
     if (!StringExtensions.isNullOrEmpty(catalog.getPackageName())) {
       builder.append("package ");
       builder.append(catalog.getPackageName());
@@ -481,7 +483,7 @@ public class CheckGenerator extends JvmModelGenerator {
     final String path = config.getOutputDirectory() + "/" + serviceRegistryFileName;
     final Set<String> contents = generatorExtensions.getContents(catalog, path);
     contents.add(checkGeneratorNaming.qualifiedStandaloneSetupClassName(catalog));
-    StringConcatenation builder = new StringConcatenation();
+    StringConcatenation builder = new StringConcatenation(LF);
     for (final String c : contents) {
       builder.append(c);
       builder.newLineIfNotEmpty();

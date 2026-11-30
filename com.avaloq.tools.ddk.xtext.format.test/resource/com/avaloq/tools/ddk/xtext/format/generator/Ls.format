@@ -1,0 +1,14 @@
+formatter for org.example.Ls
+
+Model {
+  ";" : linewrap after;
+  =name : linewrap before;
+}
+
+Item {
+  rule : linewrap before;
+}
+
+* {
+  ("(" ")") : left.no_space after, right.no_space before;
+}

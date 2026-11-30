@@ -11,6 +11,8 @@
 
 package com.avaloq.tools.ddk.xtext.generator.parser.antlr;
 
+import static com.avaloq.tools.ddk.xtext.formatting.LfLineSeparatorInformation.LF;
+
 import java.util.Arrays;
 import java.util.List;
 
@@ -100,7 +102,7 @@ public class AnnotationAwareAntlrContentAssistGrammarGenerator extends AbstractA
 
   @Override
   protected String compileParserImports(final Grammar it, final AntlrOptions options) {
-    StringConcatenation builder = new StringConcatenation();
+    StringConcatenation builder = new StringConcatenation(LF);
     if (!isCombinedGrammar()) {
       builder.append("""
           import java.util.Map;
@@ -129,7 +131,7 @@ public class AnnotationAwareAntlrContentAssistGrammarGenerator extends AbstractA
 
   @Override
   protected String compileParserMembers(final Grammar it, final AntlrOptions options) {
-    StringConcatenation builder = new StringConcatenation();
+    StringConcatenation builder = new StringConcatenation(LF);
     builder.append("@");
     if (isCombinedGrammar()) {
       builder.append("parser::");
@@ -216,7 +218,7 @@ public class AnnotationAwareAntlrContentAssistGrammarGenerator extends AbstractA
 
   @Override
   protected CharSequence compileRules(final Grammar g, final AntlrOptions options) {
-    StringConcatenation builder = new StringConcatenation();
+    StringConcatenation builder = new StringConcatenation(LF);
     Iterable<AbstractRule> rules = Iterables.concat(GrammarUtil.allParserRules(g), GrammarUtil.allEnumRules(g));
     Iterable<EObject> elements = Iterables.concat(rules, GrammarUtil.getAllAlternatives(g));
     elements = Iterables.concat(elements, GrammarUtil.getAllGroups(g));
@@ -238,7 +240,7 @@ public class AnnotationAwareAntlrContentAssistGrammarGenerator extends AbstractA
   @Override
   @SuppressWarnings("checkstyle:MethodName")
   protected CharSequence _compileRule(final ParserRule it, final Grammar grammar, final AntlrOptions options) {
-    StringConcatenation builder = new StringConcatenation();
+    StringConcatenation builder = new StringConcatenation(LF);
     if (AntlrGrammarGenUtil.isValidEntryRule(it)) {
       builder.append("// Entry rule ");
       builder.append(_grammarAccessExtensions.entryRuleName(it));
@@ -328,7 +330,7 @@ public class AnnotationAwareAntlrContentAssistGrammarGenerator extends AbstractA
   @Override
   @SuppressWarnings("checkstyle:MethodName")
   protected CharSequence _compileRule(final EnumRule it, final Grammar grammar, final AntlrOptions options) {
-    StringConcatenation builder = new StringConcatenation();
+    StringConcatenation builder = new StringConcatenation(LF);
     builder.append("// Rule ");
     builder.append(AntlrGrammarGenUtil.getOriginalElement(it).getName());
     builder.newLineIfNotEmpty();
@@ -355,7 +357,7 @@ public class AnnotationAwareAntlrContentAssistGrammarGenerator extends AbstractA
 
   @SuppressWarnings("checkstyle:MethodName")
   protected CharSequence _compileRule(final Alternatives it, final Grammar grammar, final AntlrOptions options) {
-    StringConcatenation builder = new StringConcatenation();
+    StringConcatenation builder = new StringConcatenation(LF);
     builder.append(AntlrGrammarGenUtil.getContentAssistRuleName(GrammarUtil.containingRule(it)));
     builder.append("__");
     builder.append(_grammarAccessExtensions.gaElementIdentifier(AntlrGrammarGenUtil.getOriginalElement(it)));
@@ -389,7 +391,7 @@ public class AnnotationAwareAntlrContentAssistGrammarGenerator extends AbstractA
 
   @SuppressWarnings("checkstyle:MethodName")
   protected CharSequence _compileRule(final Assignment it, final Grammar grammar, final AntlrOptions options) {
-    StringConcatenation builder = new StringConcatenation();
+    StringConcatenation builder = new StringConcatenation(LF);
     builder.append(AntlrGrammarGenUtil.getContentAssistRuleName(GrammarUtil.containingRule(it)));
     builder.append("__");
     builder.append(_grammarAccessExtensions.gaElementIdentifier(AntlrGrammarGenUtil.getOriginalElement(it)));
@@ -416,7 +418,7 @@ public class AnnotationAwareAntlrContentAssistGrammarGenerator extends AbstractA
   @SuppressWarnings("checkstyle:MethodName")
   protected CharSequence _compileRule(final UnorderedGroup it, final Grammar grammar, final AntlrOptions options) {
     final boolean hasMandatoryContent = IterableExtensions.exists(it.getElements(), element -> !GrammarUtil.isOptionalCardinality(element));
-    StringConcatenation builder = new StringConcatenation();
+    StringConcatenation builder = new StringConcatenation(LF);
     builder.append(AntlrGrammarGenUtil.getContentAssistRuleName(GrammarUtil.containingRule(it)));
     builder.append("__");
     builder.append(_grammarAccessExtensions.gaElementIdentifier(AntlrGrammarGenUtil.getOriginalElement(it)));
@@ -472,14 +474,14 @@ public class AnnotationAwareAntlrContentAssistGrammarGenerator extends AbstractA
 
   @SuppressWarnings("checkstyle:MethodName")
   protected CharSequence _compileRule(final Group it, final Grammar grammar, final AntlrOptions options) {
-    StringConcatenation builder = new StringConcatenation();
+    StringConcatenation builder = new StringConcatenation(LF);
     builder.append(ruleImpl(it, grammar, options, 0));
     builder.newLineIfNotEmpty();
     return builder;
   }
 
   protected CharSequence ruleImpl(final UnorderedGroup it, final Grammar grammar, final AntlrOptions options) {
-    StringConcatenation builder = new StringConcatenation();
+    StringConcatenation builder = new StringConcatenation(LF);
     builder.append(AntlrGrammarGenUtil.getContentAssistRuleName(GrammarUtil.containingRule(it)));
     builder.append("__");
     builder.append(_grammarAccessExtensions.gaElementIdentifier(AntlrGrammarGenUtil.getOriginalElement(it)));
@@ -598,7 +600,7 @@ public class AnnotationAwareAntlrContentAssistGrammarGenerator extends AbstractA
   }
 
   protected CharSequence ruleImpl(final UnorderedGroup it, final Grammar grammar, final AntlrOptions options, final int index) {
-    StringConcatenation builder = new StringConcatenation();
+    StringConcatenation builder = new StringConcatenation(LF);
     builder.append(AntlrGrammarGenUtil.getContentAssistRuleName(GrammarUtil.containingRule(it)));
     builder.append("__");
     builder.append(_grammarAccessExtensions.gaElementIdentifier(AntlrGrammarGenUtil.getOriginalElement(it)));
@@ -643,7 +645,7 @@ public class AnnotationAwareAntlrContentAssistGrammarGenerator extends AbstractA
   }
 
   protected CharSequence ruleImpl(final Group it, final Grammar grammar, final AntlrOptions options, final int index) {
-    StringConcatenation builder = new StringConcatenation();
+    StringConcatenation builder = new StringConcatenation(LF);
     builder.append(AntlrGrammarGenUtil.getContentAssistRuleName(GrammarUtil.containingRule(it)));
     builder.append("__");
     builder.append(_grammarAccessExtensions.gaElementIdentifier(AntlrGrammarGenUtil.getOriginalElement(it)));
@@ -713,7 +715,7 @@ public class AnnotationAwareAntlrContentAssistGrammarGenerator extends AbstractA
 
   @Override
   protected String ebnf(final AbstractElement it, final AntlrOptions options, final boolean supportsActions) {
-    StringConcatenation builder = new StringConcatenation();
+    StringConcatenation builder = new StringConcatenation(LF);
     if (!GrammarUtil.isOptionalCardinality(it) && GrammarUtil.isMultipleCardinality(it)) {
       builder.append("(");
       builder.newLine();
@@ -785,7 +787,7 @@ public class AnnotationAwareAntlrContentAssistGrammarGenerator extends AbstractA
   }
 
   protected CharSequence paramConfig(final AbstractElement it) {
-    StringConcatenation builder = new StringConcatenation();
+    StringConcatenation builder = new StringConcatenation(LF);
     if (GrammarUtil.containingRule(it).getAlternatives() == it
         && ParserRule.class.isInstance(GrammarUtil.containingRule(it))
         && !((ParserRule) AntlrGrammarGenUtil.getOriginalElement(GrammarUtil.containingRule(it))).getParameters().isEmpty()) {
@@ -799,7 +801,7 @@ public class AnnotationAwareAntlrContentAssistGrammarGenerator extends AbstractA
   @Override
   @SuppressWarnings("checkstyle:MethodName")
   protected String _assignmentEbnf(final AbstractElement it, final Assignment assignment, final AntlrOptions options, final boolean supportsActions) {
-    StringConcatenation builder = new StringConcatenation();
+    StringConcatenation builder = new StringConcatenation(LF);
     builder.append("(");
     builder.newLine();
     builder.append("  { before(grammarAccess.");
@@ -821,7 +823,7 @@ public class AnnotationAwareAntlrContentAssistGrammarGenerator extends AbstractA
   @Override
   @SuppressWarnings("checkstyle:MethodName")
   protected String _assignmentEbnf(final CrossReference it, final Assignment assignment, final AntlrOptions options, final boolean supportsActions) {
-    StringConcatenation builder = new StringConcatenation();
+    StringConcatenation builder = new StringConcatenation(LF);
     builder.append("(");
     builder.newLine();
     builder.append("  { before(grammarAccess.");
@@ -843,7 +845,7 @@ public class AnnotationAwareAntlrContentAssistGrammarGenerator extends AbstractA
   @Override
   @SuppressWarnings("checkstyle:MethodName")
   protected String _assignmentEbnf(final Alternatives it, final Assignment assignment, final AntlrOptions options, final boolean supportsActions) {
-    StringConcatenation builder = new StringConcatenation();
+    StringConcatenation builder = new StringConcatenation(LF);
     builder.append("(");
     builder.newLine();
     builder.append("  { before(grammarAccess.");
@@ -868,7 +870,7 @@ public class AnnotationAwareAntlrContentAssistGrammarGenerator extends AbstractA
   @Override
   @SuppressWarnings("checkstyle:MethodName")
   protected String _assignmentEbnf(final RuleCall it, final Assignment assignment, final AntlrOptions options, final boolean supportsActions) {
-    StringConcatenation builder = new StringConcatenation();
+    StringConcatenation builder = new StringConcatenation(LF);
     builder.append("(");
     builder.newLine();
     builder.append("  { before(grammarAccess.");
@@ -890,7 +892,7 @@ public class AnnotationAwareAntlrContentAssistGrammarGenerator extends AbstractA
   @Override
   @SuppressWarnings("checkstyle:MethodName")
   protected String _crossrefEbnf(final RuleCall it, final CrossReference ref, final boolean supportActions) {
-    StringConcatenation builder = new StringConcatenation();
+    StringConcatenation builder = new StringConcatenation(LF);
     builder.append("(");
     builder.newLine();
     builder.append("  { before(grammarAccess.");
@@ -912,7 +914,7 @@ public class AnnotationAwareAntlrContentAssistGrammarGenerator extends AbstractA
   @Override
   @SuppressWarnings("checkstyle:MethodName")
   protected String _crossrefEbnf(final Keyword it, final CrossReference ref, final boolean supportActions) {
-    StringConcatenation builder = new StringConcatenation();
+    StringConcatenation builder = new StringConcatenation(LF);
     builder.append("(");
     builder.newLine();
     builder.append("  { before(grammarAccess.");

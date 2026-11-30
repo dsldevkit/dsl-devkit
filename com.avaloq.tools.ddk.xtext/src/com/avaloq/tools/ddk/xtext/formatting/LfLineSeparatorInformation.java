@@ -30,9 +30,16 @@ import org.eclipse.xtext.formatting.ILineSeparatorInformation;
  */
 public class LfLineSeparatorInformation implements ILineSeparatorInformation {
 
+  /**
+   * The line separator of generated text, on every platform.
+   *
+   * @since 17.5
+   */
+  public static final String LF = "\n"; //$NON-NLS-1$
+
   @Override
   public String getLineSeparator() {
-    return "\n"; //$NON-NLS-1$
+    return LF;
   }
 
 }

@@ -10,6 +10,8 @@
  *******************************************************************************/
 package com.avaloq.tools.ddk.check.generator;
 
+import static com.avaloq.tools.ddk.xtext.formatting.LfLineSeparatorInformation.LF;
+
 import java.util.List;
 
 import org.eclipse.emf.ecore.EObject;
@@ -192,7 +194,7 @@ public class CheckDocumentationTemplates {
    */
   public CharSequence compileToc(final Iterable<CheckCatalog> catalogs) {
     final List<CheckCatalog> sorted = IterableExtensions.sortBy(catalogs, CheckCatalog::getName);
-    StringConcatenation builder = new StringConcatenation();
+    StringConcatenation builder = new StringConcatenation(LF);
     builder.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>");
     builder.newLine();
     builder.append("<toc label=\"" + TOC_LABEL + "\" link_to=\"" + TOC_ANCHOR + "\">");
@@ -256,7 +258,7 @@ public class CheckDocumentationTemplates {
                 check.getLabel(),
                 docRef(parentCatalog(check)) + "#" + naming.getContextId(check))),
         ContextEntry::id);
-    StringConcatenation builder = new StringConcatenation();
+    StringConcatenation builder = new StringConcatenation(LF);
     builder.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>");
     builder.newLine();
     builder.append("<contexts>");
@@ -282,7 +284,7 @@ public class CheckDocumentationTemplates {
    */
   public CharSequence compileIndex(final Iterable<CheckCatalog> catalogs) {
     final List<CheckCatalog> sorted = IterableExtensions.sortBy(catalogs, CheckCatalog::getName);
-    StringConcatenation builder = new StringConcatenation();
+    StringConcatenation builder = new StringConcatenation(LF);
     builder.append("<!DOCTYPE html>");
     builder.newLine();
     builder.append("<html lang=\"en\">");

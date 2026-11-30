@@ -11,6 +11,8 @@
 
 package com.avaloq.tools.ddk.xtext.generator.parser.antlr;
 
+import static com.avaloq.tools.ddk.xtext.formatting.LfLineSeparatorInformation.LF;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Iterator;
@@ -85,7 +87,7 @@ public abstract class AbstractAnnotationAwareAntlrGrammarGenerator extends Abstr
 
   @Override
   protected CharSequence compileLexer(final Grammar it, final AntlrOptions options) {
-    final StringConcatenation builder = new StringConcatenation();
+    final StringConcatenation builder = new StringConcatenation(LF);
     builder.append(codeConfig.getFileHeader());
     builder.newLineIfNotEmpty();
     builder.append("lexer grammar " + getGrammarNaming().getLexerGrammar(it).getSimpleName() + ";");
@@ -173,7 +175,7 @@ public abstract class AbstractAnnotationAwareAntlrGrammarGenerator extends Abstr
       }
     }
 
-    final StringConcatenation builder = new StringConcatenation();
+    final StringConcatenation builder = new StringConcatenation(LF);
     if (options.isBacktrackLexer()) {
       builder.append("SYNTHETIC_ALL_KEYWORDS :");
       builder.newLine();

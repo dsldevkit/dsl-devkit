@@ -1,0 +1,9 @@
+grammar org.example.Ls with org.eclipse.xtext.common.Terminals
+
+generate ls "http://www.example.org/Ls"
+
+Model:
+  'model' name=ID '(' items+=Item* ')' ';';
+
+Item:
+  'item' name=ID ';';

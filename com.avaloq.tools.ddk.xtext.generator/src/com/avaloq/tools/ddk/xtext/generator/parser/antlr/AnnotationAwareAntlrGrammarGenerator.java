@@ -10,6 +10,8 @@
  *******************************************************************************/
 package com.avaloq.tools.ddk.xtext.generator.parser.antlr;
 
+import static com.avaloq.tools.ddk.xtext.formatting.LfLineSeparatorInformation.LF;
+
 import org.eclipse.emf.ecore.EObject;
 import org.eclipse.xtend2.lib.StringConcatenation;
 import org.eclipse.xtext.AbstractElement;
@@ -99,7 +101,7 @@ public class AnnotationAwareAntlrGrammarGenerator extends AbstractAnnotationAwar
 
   @Override
   protected String compileParserImports(final Grammar it, final AntlrOptions options) {
-    final StringConcatenation builder = new StringConcatenation();
+    final StringConcatenation builder = new StringConcatenation(LF);
     builder.append("""
 
     import org.eclipse.xtext.*;
@@ -138,7 +140,7 @@ public class AnnotationAwareAntlrGrammarGenerator extends AbstractAnnotationAwar
 
   @Override
   protected String compileParserMembers(final Grammar it, final AntlrOptions options) {
-    final StringConcatenation builder = new StringConcatenation();
+    final StringConcatenation builder = new StringConcatenation(LF);
     builder.newLine();
     builder.append('@');
     if (this.isCombinedGrammar()) {
@@ -223,7 +225,7 @@ public class AnnotationAwareAntlrGrammarGenerator extends AbstractAnnotationAwar
 
   @Override
   protected CharSequence _compileRule(final ParserRule it, final Grammar grammar, final AntlrOptions options) {
-    final StringConcatenation builder = new StringConcatenation();
+    final StringConcatenation builder = new StringConcatenation(LF);
     if (AntlrGrammarGenUtil.isValidEntryRule(it)) {
       builder.append(this.compileEntryRule(it, grammar, options));
       builder.newLineIfNotEmpty();
@@ -235,7 +237,7 @@ public class AnnotationAwareAntlrGrammarGenerator extends AbstractAnnotationAwar
   }
 
   protected String compileEntryRule(final ParserRule it, final Grammar grammar, final AntlrOptions options) {
-    final StringConcatenation builder = new StringConcatenation();
+    final StringConcatenation builder = new StringConcatenation(LF);
     builder.append("// Entry rule ");
     builder.append(this._grammarAccessExtensions.entryRuleName(AntlrGrammarGenUtil.<ParserRule>getOriginalElement(it)));
     builder.newLineIfNotEmpty();
@@ -280,7 +282,7 @@ public class AnnotationAwareAntlrGrammarGenerator extends AbstractAnnotationAwar
 
   @Override
   protected String compileInit(final AbstractRule it, final AntlrOptions options) {
-    final StringConcatenation builder = new StringConcatenation();
+    final StringConcatenation builder = new StringConcatenation(LF);
     if (it instanceof ParserRule) {
       builder.append(AntlrGrammarGenUtil.getParameterList((ParserRule) it, !this.isPassCurrentIntoFragment(), this.getCurrentType()));
     }
@@ -330,7 +332,7 @@ public class AnnotationAwareAntlrGrammarGenerator extends AbstractAnnotationAwar
   @Override
   protected String _dataTypeEbnf2(final Keyword it, final boolean supportActions) {
     if (supportActions) {
-      final StringConcatenation builder = new StringConcatenation();
+      final StringConcatenation builder = new StringConcatenation(LF);
       builder.append("kw=");
       builder.append(super._dataTypeEbnf2(it, supportActions));
       builder.newLineIfNotEmpty();
@@ -352,7 +354,7 @@ public class AnnotationAwareAntlrGrammarGenerator extends AbstractAnnotationAwar
   @Override
   protected String _ebnf2(final Action it, final AntlrOptions options, final boolean supportActions) {
     if (supportActions) {
-      final StringConcatenation builder = new StringConcatenation();
+      final StringConcatenation builder = new StringConcatenation(LF);
       if (options.isBacktrack()) {
         builder.append("""
             {
@@ -389,7 +391,7 @@ public class AnnotationAwareAntlrGrammarGenerator extends AbstractAnnotationAwar
     if (!supportActions) {
       return super._ebnf2(it, options, supportActions);
     } else if (GrammarUtil.isAssigned(it)) {
-      final StringConcatenation builder = new StringConcatenation();
+      final StringConcatenation builder = new StringConcatenation(LF);
       builder.append(super._ebnf2(it, options, supportActions));
       builder.newLineIfNotEmpty();
       builder.append('{');
@@ -401,7 +403,7 @@ public class AnnotationAwareAntlrGrammarGenerator extends AbstractAnnotationAwar
       builder.newLine();
       return builder.toString();
     } else {
-      final StringConcatenation builder1 = new StringConcatenation();
+      final StringConcatenation builder1 = new StringConcatenation(LF);
       builder1.append(this._grammarAccessExtensions.localVar(it));
       builder1.append('=');
       builder1.append(super._ebnf2(it, options, supportActions));
@@ -422,7 +424,7 @@ public class AnnotationAwareAntlrGrammarGenerator extends AbstractAnnotationAwar
     if (!supportActions) {
       return super._ebnf2(it, options, supportActions);
     } else {
-      final StringConcatenation builder = new StringConcatenation();
+      final StringConcatenation builder = new StringConcatenation(LF);
       builder.append(this._grammarAccessExtensions.localVar(it));
       builder.append('=');
       builder.append(super._ebnf2(it, options, supportActions));
@@ -447,7 +449,7 @@ public class AnnotationAwareAntlrGrammarGenerator extends AbstractAnnotationAwar
   protected String crossrefEbnf(final AbstractRule it, final RuleCall call, final CrossReference ref, final boolean supportActions) {
     if (supportActions) {
       if (it instanceof EnumRule || it instanceof ParserRule) {
-        final StringConcatenation builder = new StringConcatenation();
+        final StringConcatenation builder = new StringConcatenation(LF);
         builder.append('{');
         builder.newLine();
         builder.append("  ");
@@ -465,7 +467,7 @@ public class AnnotationAwareAntlrGrammarGenerator extends AbstractAnnotationAwar
         """);
         return builder.toString();
       } else if (it instanceof TerminalRule) {
-        final StringConcatenation builder1 = new StringConcatenation();
+        final StringConcatenation builder1 = new StringConcatenation(LF);
         builder1.append(this._grammarAccessExtensions.localVar(GrammarUtil.containingAssignment(ref)));
         builder1.append('=');
         builder1.append(this._grammarAccessExtensions.ruleName(it));
@@ -489,7 +491,7 @@ public class AnnotationAwareAntlrGrammarGenerator extends AbstractAnnotationAwar
   @Override
   protected String _assignmentEbnf(final AbstractElement it, final Assignment assignment, final AntlrOptions options, final boolean supportActions) {
     if (supportActions) {
-      final StringConcatenation builder = new StringConcatenation();
+      final StringConcatenation builder = new StringConcatenation(LF);
       builder.append(this._grammarAccessExtensions.localVar(assignment, it));
       builder.append('=');
       builder.append(super._assignmentEbnf(it, assignment, options, supportActions));
@@ -556,7 +558,7 @@ public class AnnotationAwareAntlrGrammarGenerator extends AbstractAnnotationAwar
       if ((rule instanceof EnumRule && GrammarUtil.isAssigned(it)) || (rule instanceof ParserRule && GrammarUtil.isAssigned(it))) {
         return super._dataTypeEbnf2(it, supportActions);
       } else if (rule instanceof EnumRule || rule instanceof ParserRule) {
-        final StringConcatenation builder = new StringConcatenation();
+        final StringConcatenation builder = new StringConcatenation(LF);
         if (this.annotations.isGatedPredicateRequired(it)) {
           builder.append(this.annotations.generateGatedPredicate(it));
         }
@@ -588,7 +590,7 @@ public class AnnotationAwareAntlrGrammarGenerator extends AbstractAnnotationAwar
         """);
         return builder.toString();
       } else if (rule instanceof TerminalRule) {
-        final StringConcatenation builder1 = new StringConcatenation();
+        final StringConcatenation builder1 = new StringConcatenation(LF);
         builder1.append(this._grammarAccessExtensions.localVar(it));
         builder1.append('=');
         builder1.append(super._dataTypeEbnf2(it, supportActions));
@@ -623,7 +625,7 @@ public class AnnotationAwareAntlrGrammarGenerator extends AbstractAnnotationAwar
    */
   @Override
   protected String compileEBNF(final AbstractRule it, final AntlrOptions options) {
-    final StringConcatenation builder = new StringConcatenation();
+    final StringConcatenation builder = new StringConcatenation(LF);
     builder.append("// Rule ");
     builder.append(AntlrGrammarGenUtil.<AbstractRule>getOriginalElement(it).getName());
     builder.newLineIfNotEmpty();
@@ -654,7 +656,7 @@ public class AnnotationAwareAntlrGrammarGenerator extends AbstractAnnotationAwar
 
   @Override
   protected String dataTypeEbnf(final AbstractElement it, final boolean supportActions) {
-    final StringConcatenation builder = new StringConcatenation();
+    final StringConcatenation builder = new StringConcatenation(LF);
     if (this.mustBeParenthesized(it)) {
       builder.append('(');
       builder.newLineIfNotEmpty();
@@ -679,7 +681,7 @@ public class AnnotationAwareAntlrGrammarGenerator extends AbstractAnnotationAwar
 
   @Override
   protected String ebnf(final AbstractElement it, final AntlrOptions options, final boolean supportActions) {
-    final StringConcatenation builder = new StringConcatenation();
+    final StringConcatenation builder = new StringConcatenation(LF);
     if (this.mustBeParenthesized(it)) {
       builder.append('(');
       builder.newLineIfNotEmpty();
@@ -712,7 +714,7 @@ public class AnnotationAwareAntlrGrammarGenerator extends AbstractAnnotationAwar
     if (supportActions) {
       final AbstractRule rule = it.getRule();
       if (rule instanceof EnumRule || rule instanceof ParserRule) {
-        final StringConcatenation builder = new StringConcatenation();
+        final StringConcatenation builder = new StringConcatenation(LF);
         if (this.annotations.isGatedPredicateRequired(it)) {
           builder.append(this.annotations.generateGatedPredicate(it));
         }
@@ -766,7 +768,7 @@ public class AnnotationAwareAntlrGrammarGenerator extends AbstractAnnotationAwar
         """);
         return builder.toString();
       } else if (rule instanceof TerminalRule) {
-        final StringConcatenation builder1 = new StringConcatenation();
+        final StringConcatenation builder1 = new StringConcatenation(LF);
         builder1.append(this._grammarAccessExtensions.localVar(assignment, it));
         builder1.append('=');
         builder1.append(super._assignmentEbnf(it, assignment, options, supportActions));
@@ -827,7 +829,7 @@ public class AnnotationAwareAntlrGrammarGenerator extends AbstractAnnotationAwar
   @Override
   protected String _assignmentEbnf(final CrossReference it, final Assignment assignment, final AntlrOptions options, final boolean supportActions) {
     if (supportActions) {
-      final StringConcatenation builder = new StringConcatenation();
+      final StringConcatenation builder = new StringConcatenation(LF);
       if (this.annotations.isGatedPredicateRequired(it)) {
         builder.append(this.annotations.generateGatedPredicate(it));
       }
@@ -870,7 +872,7 @@ public class AnnotationAwareAntlrGrammarGenerator extends AbstractAnnotationAwar
       if ((rule instanceof EnumRule && GrammarUtil.isAssigned(it)) || (rule instanceof ParserRule && GrammarUtil.isAssigned(it))) {
         return super._ebnf2(it, options, supportActions);
       } else if (rule instanceof EnumRule || (rule instanceof ParserRule && GrammarUtil.isDatatypeRule(AntlrGrammarGenUtil.<ParserRule>getOriginalElement((ParserRule) rule)))) {
-        final StringConcatenation builder = new StringConcatenation();
+        final StringConcatenation builder = new StringConcatenation(LF);
         if (this.annotations.isGatedPredicateRequired(it)) {
           builder.append(this.annotations.generateGatedPredicate(it));
         }
@@ -898,7 +900,7 @@ public class AnnotationAwareAntlrGrammarGenerator extends AbstractAnnotationAwar
         """);
         return builder.toString();
       } else if (rule instanceof ParserRule) {
-        final StringConcatenation builder1 = new StringConcatenation();
+        final StringConcatenation builder1 = new StringConcatenation(LF);
         if (this.annotations.isGatedPredicateRequired(it)) {
           builder1.append(this.annotations.generateGatedPredicate(it));
         }
@@ -946,7 +948,7 @@ public class AnnotationAwareAntlrGrammarGenerator extends AbstractAnnotationAwar
         """);
         return builder1.toString();
       } else if (rule instanceof TerminalRule) {
-        final StringConcatenation builder2 = new StringConcatenation();
+        final StringConcatenation builder2 = new StringConcatenation(LF);
         final String localVar = this._grammarAccessExtensions.localVar(it);
         builder2.append(localVar);
         builder2.append('=');
@@ -968,7 +970,7 @@ public class AnnotationAwareAntlrGrammarGenerator extends AbstractAnnotationAwar
 
   @Override
   protected String compileLexerImports(final Grammar it, final AntlrOptions options) {
-    final StringConcatenation builder = new StringConcatenation();
+    final StringConcatenation builder = new StringConcatenation(LF);
     builder.append("""
 
         // Hack: Use our own Lexer superclass by means of import.

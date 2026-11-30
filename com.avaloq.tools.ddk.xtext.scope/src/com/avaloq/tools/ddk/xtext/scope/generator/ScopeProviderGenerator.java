@@ -10,6 +10,8 @@
  *******************************************************************************/
 package com.avaloq.tools.ddk.xtext.scope.generator;
 
+import static com.avaloq.tools.ddk.xtext.formatting.LfLineSeparatorInformation.LF;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -119,7 +121,7 @@ public class ScopeProviderGenerator {
 
   /** Emits the name switch while retaining the reference/type distinction at each case. */
   private CharSequence renderScopeDispatch(final List<ScopeDefinition> scopes, final String argumentName, final Function<ScopeDefinition, ENamedElement> target) {
-    final StringConcatenation builder = new StringConcatenation();
+    final StringConcatenation builder = new StringConcatenation(LF);
     if (!scopes.isEmpty()) {
       builder.append("""
           if (scopeName == null) {
@@ -179,7 +181,7 @@ public class ScopeProviderGenerator {
 
   /** Emits cache eligibility using the entry condition and target of the selected variant. */
   private CharSequence renderGlobalCache(final List<ScopeDefinition> scopes, final String argumentName, final Function<ScopeDefinition, ENamedElement> target, final String entryCondition) {
-    final StringConcatenation builder = new StringConcatenation();
+    final StringConcatenation builder = new StringConcatenation(LF);
     final List<ScopeDefinition> globalScopes = scopes.stream().filter(s -> !globalRules(s).isEmpty()).toList();
     if (!globalScopes.isEmpty()) {
       builder.append("if (" + entryCondition + ") {");
@@ -230,7 +232,7 @@ public class ScopeProviderGenerator {
    *           if the scope definition declares more than one global rule
    */
   public CharSequence scopeMethodBody(final ScopeDefinition scope, final ScopeModel model) {
-    final StringConcatenation builder = new StringConcatenation();
+    final StringConcatenation builder = new StringConcatenation(LF);
     final List<ScopeRule> localRules = scopeProviderX.allScopeRules(scope).stream().filter(rule -> !rule.getContext().isGlobal()).toList();
     final List<ScopeRule> globalRules = globalRules(scope);
     if (globalRules.size() > 1) {
@@ -364,7 +366,7 @@ public class ScopeProviderGenerator {
   }
 
   public CharSequence scopeRuleBlock(final List<ScopeRule> rules, final ScopeModel model, final String typeOrRef, final EClass contextType, final Boolean isGlobal) {
-    final StringConcatenation builder = new StringConcatenation();
+    final StringConcatenation builder = new StringConcatenation(LF);
     builder.append("""
         IScope scope = IScope.NULLSCOPE;
         try {
@@ -513,7 +515,7 @@ public class ScopeProviderGenerator {
 
   protected CharSequence _scopeExpression(final ScopeDelegation it, final ScopeModel model, final String typeOrRef, final ScopeDefinition scope,
       final Boolean isGlobal) {
-    final StringConcatenation builder = new StringConcatenation();
+    final StringConcatenation builder = new StringConcatenation(LF);
     if (it.getDelegate() != null) {
       final String delegateString = ExpressionExtensions.serialize(it.getDelegate());
       builder.newLineIfNotEmpty();
@@ -563,7 +565,7 @@ public class ScopeProviderGenerator {
 
   protected CharSequence _scopeExpression(final NamedScopeExpression it, final ScopeModel model, final String typeOrRef, final ScopeDefinition scope,
       final Boolean isGlobal) {
-    final StringConcatenation builder = new StringConcatenation();
+    final StringConcatenation builder = new StringConcatenation(LF);
     builder.append("scope = ");
     builder.append(scopeExpressionPart(it, model, typeOrRef, scope));
     builder.append(scopeExpressionNaming(it, model, typeOrRef, scope));
@@ -575,7 +577,7 @@ public class ScopeProviderGenerator {
 
   protected CharSequence _scopeExpression(final SimpleScopeExpression it, final ScopeModel model, final String typeOrRef, final ScopeDefinition scope,
       final Boolean isGlobal) {
-    final StringConcatenation builder = new StringConcatenation();
+    final StringConcatenation builder = new StringConcatenation(LF);
     if (isEmptyList(it.getExpr())) {
       builder.append("// Empty scope from ");
       builder.append(generatorUtilX.location(it));
@@ -605,7 +607,7 @@ public class ScopeProviderGenerator {
   }
 
   public CharSequence query(final GlobalScopeExpression it, final ScopeModel model, final String typeOrRef, final ScopeDefinition scope) {
-    final StringConcatenation builder = new StringConcatenation();
+    final StringConcatenation builder = new StringConcatenation(LF);
     builder.append("newQuery(");
     builder.append(genModelUtil.literalIdentifier(it.getType()));
     builder.append(")");
@@ -659,7 +661,7 @@ public class ScopeProviderGenerator {
 
   protected CharSequence _scopeExpressionPart(final GlobalScopeExpression it, final ScopeModel model, final String typeOrRef,
       final ScopeDefinition scope) {
-    final StringConcatenation builder = new StringConcatenation();
+    final StringConcatenation builder = new StringConcatenation(LF);
     final List<LambdaDataExpression> matchData = dataOfType(it, LambdaDataExpression.class);
     builder.newLineIfNotEmpty();
     if (matchData.isEmpty() && it.getPrefix() == null) {

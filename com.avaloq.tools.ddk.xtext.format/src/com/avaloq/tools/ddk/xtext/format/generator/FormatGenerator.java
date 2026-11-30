@@ -72,13 +72,10 @@ public class FormatGenerator extends JvmModelGenerator {
     treeAppendableUtil.traceSignificant(tracedAppendable, it).append(it.getSimpleName());
     generateInitialization(it, tracedAppendable, config);
     tracedAppendable.append(";");
-    String documentation = getSingleCommentDocumentation(it, appendable, config);
-    if (documentation != null && documentation.endsWith("\r\n")) {
-      documentation = documentation.substring(0, documentation.length() - 2);
-    }
+    final String documentation = getSingleCommentDocumentation(it, appendable, config);
     if (documentation != null) {
       tracedAppendable.append(" // ");
-      return tracedAppendable.append(documentation);
+      return tracedAppendable.append(FormatGeneratorUtil.stripTrailingLineBreak(documentation));
     }
     return null;
   }
