@@ -81,7 +81,7 @@ In the bundle whose `.check` sources you want documented:
                   <repository>
                     <id>eclipse-xtext</id>
                     <layout>p2</layout>
-                    <url>https://download.eclipse.org/modeling/tmf/xtext/updates/releases/2.43.0/</url>
+                    <url>https://download.eclipse.org/modeling/tmf/xtext/updates/releases/2.45.0/</url>
                   </repository>
                   <repository>
                     <id>eclipse-mwe</id>
