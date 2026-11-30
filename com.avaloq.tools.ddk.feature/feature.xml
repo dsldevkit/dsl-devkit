@@ -3,7 +3,7 @@
 <feature
       id="com.avaloq.tools.ddk.feature"
       label="com.avaloq.tools.ddk.feature"
-      version="19.3.8.qualifier"
+      version="19.3.9.qualifier"
       provider-name="Avaloq Group AG">
 
    <description>
