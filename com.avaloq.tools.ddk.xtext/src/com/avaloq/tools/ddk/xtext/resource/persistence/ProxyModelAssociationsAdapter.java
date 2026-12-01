@@ -68,8 +68,9 @@ final class ProxyModelAssociationsAdapter extends InferredModelAssociator.Adapte
       return;
     }
     synchronized (resource) {
-      if (resource.eAdapters().remove(this)) { // NOPMD - CollectionTypeMismatch (false positive: `this` implements `InferredModelAssociator.Adapter`)
+      if (resource.eAdapters().contains(this)) { // NOPMD - CollectionTypeMismatch (false positive: `this` implements `InferredModelAssociator.Adapter`)
         DirectLinkingResourceStorageLoadable loadable = (DirectLinkingResourceStorageLoadable) ((DirectLinkingResourceStorageFacade) resource.getResourceStorageFacade()).getOrCreateResourceStorageLoadable(resource);
+        resource.eAdapters().remove(this); // NOPMD - CollectionTypeMismatch (false positive, as above)
         ResourceSet resourceSet = resource.getResourceSet();
         boolean oldSkipModel = ResourceSetOptions.skipModel(resourceSet);
         try {
@@ -77,6 +78,9 @@ final class ProxyModelAssociationsAdapter extends InferredModelAssociator.Adapte
           ResourceSetOptions.setSkipModel(resourceSet, false);
           loadable.loadIntoResource(resource, ResourceLoadMode.ONLY_ASSOCIATIONS);
         } catch (IOException e) {
+          // back to the state before the load, so that the next access repeats the load
+          resource.eAdapters().removeIf(InferredModelAssociator.Adapter.class::isInstance);
+          resource.eAdapters().add(this);
           throw new WrappedException(e);
         } finally {
           ResourceSetOptions.setSkipModel(resourceSet, oldSkipModel);

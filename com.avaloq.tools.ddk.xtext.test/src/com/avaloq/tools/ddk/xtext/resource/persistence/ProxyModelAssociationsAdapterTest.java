@@ -71,6 +71,7 @@ public class ProxyModelAssociationsAdapterTest {
   private static final class InMemoryStorageFacade extends DirectLinkingResourceStorageFacade {
     private byte[] bytes;
     private boolean failOnReload;
+    private boolean failLookupOnReload;
     private int loadCount;
 
     @Override
@@ -86,9 +87,16 @@ public class ProxyModelAssociationsAdapterTest {
       this.failOnReload = failOnReload;
     }
 
+    void setFailLookupOnReload(final boolean failLookupOnReload) {
+      this.failLookupOnReload = failLookupOnReload;
+    }
+
     @Override
     public ResourceStorageLoadable getOrCreateResourceStorageLoadable(final StorageAwareResource resource) {
       loadCount++;
+      if (failLookupOnReload && loadCount > 1) {
+        throw new IllegalStateException("Simulated failure opening the storage");
+      }
       if (failOnReload && loadCount > 1) {
         return createResourceStorageLoadable(new InputStream() {
           @Override
@@ -271,6 +279,54 @@ public class ProxyModelAssociationsAdapterTest {
     StorageAwareResource secondResource = loadWithProxiedAssociations(secondFacade, readResourceSet, SECOND_SOURCE_URI, true);
     assertEquals(2, secondResource.getContents().size());
     assertSame(MinimalEObjectImpl.Container.class, secondResource.getContents().get(0).getClass(), "subsequent split-contents resource must skip its AST when skipModel is restored to true");
+  }
+
+  @Test
+  public void repeatsTheLoadAfterAFailedLoad() throws IOException {
+    EObject writeTarget = EcoreFactory.eINSTANCE.createEObject();
+    Resource writeTargetResource = new ResourceImpl(TARGET_URI);
+    writeTargetResource.getContents().add(writeTarget);
+
+    InMemoryStorageFacade facade = new InMemoryStorageFacade();
+    facade.setBytes(serializeResourceWithAssociation(facade, writeTarget));
+    facade.setFailOnReload(true);
+
+    ResourceSet readResourceSet = new ResourceSetImpl();
+    registerExternalTargetFactory(readResourceSet, EcoreFactory.eINSTANCE.createEObject());
+    StorageAwareResource loadedResource = loadWithProxiedAssociations(facade, readResourceSet, SOURCE_URI, false);
+
+    InferredModelAssociator.Adapter proxyAdapter = (InferredModelAssociator.Adapter) EcoreUtil.getAdapter(loadedResource.eAdapters(), InferredModelAssociator.Adapter.class);
+    assertNotNull(proxyAdapter);
+
+    assertThrows(WrappedException.class, proxyAdapter::getSourceToInferredModelMap);
+    assertThrows(WrappedException.class, proxyAdapter::getSourceToInferredModelMap, "the next access must report the load failure again");
+
+    facade.setFailOnReload(false);
+    assertEquals(1, proxyAdapter.getSourceToInferredModelMap().size(), "the associations must load when the storage can be read again");
+  }
+
+  @Test
+  public void repeatsTheLoadAfterAFailedStorageLookup() throws IOException {
+    EObject writeTarget = EcoreFactory.eINSTANCE.createEObject();
+    Resource writeTargetResource = new ResourceImpl(TARGET_URI);
+    writeTargetResource.getContents().add(writeTarget);
+
+    InMemoryStorageFacade facade = new InMemoryStorageFacade();
+    facade.setBytes(serializeResourceWithAssociation(facade, writeTarget));
+    facade.setFailLookupOnReload(true);
+
+    ResourceSet readResourceSet = new ResourceSetImpl();
+    registerExternalTargetFactory(readResourceSet, EcoreFactory.eINSTANCE.createEObject());
+    StorageAwareResource loadedResource = loadWithProxiedAssociations(facade, readResourceSet, SOURCE_URI, false);
+
+    InferredModelAssociator.Adapter proxyAdapter = (InferredModelAssociator.Adapter) EcoreUtil.getAdapter(loadedResource.eAdapters(), InferredModelAssociator.Adapter.class);
+    assertNotNull(proxyAdapter);
+
+    assertThrows(IllegalStateException.class, proxyAdapter::getSourceToInferredModelMap);
+    assertThrows(IllegalStateException.class, proxyAdapter::getSourceToInferredModelMap, "the next access must report the failure again");
+
+    facade.setFailLookupOnReload(false);
+    assertEquals(1, proxyAdapter.getSourceToInferredModelMap().size(), "the associations must load when the storage can be opened again");
   }
 
 }
