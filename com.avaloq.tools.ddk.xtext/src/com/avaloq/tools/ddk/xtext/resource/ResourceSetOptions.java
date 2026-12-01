@@ -11,6 +11,9 @@
 
 package com.avaloq.tools.ddk.xtext.resource;
 
+import java.util.Map;
+import java.util.function.Supplier;
+
 import org.eclipse.emf.ecore.resource.ResourceSet;
 import org.eclipse.jdt.annotation.NonNull;
 import org.eclipse.jdt.annotation.Nullable;
@@ -75,5 +78,51 @@ public final class ResourceSetOptions {
    */
   public static void setSkipModel(final @NonNull ResourceSet resourceSet, final @Nullable Boolean skipModel) {
     resourceSet.getLoadOptions().put(SKIP_MODEL, skipModel);
+  }
+
+  /**
+   * Runs the given action with the skip model property set to the given value, then restores the previous state of the property.
+   *
+   * @param resourceSet
+   *          the resource set to configure
+   * @param skipModel
+   *          {@code true} to skip model loading while the action runs
+   * @param action
+   *          the action to run
+   */
+  public static void withSkipModel(final @NonNull ResourceSet resourceSet, final boolean skipModel, final @NonNull Runnable action) {
+    callWithSkipModel(resourceSet, skipModel, () -> {
+      action.run();
+      return null;
+    });
+  }
+
+  /**
+   * Computes a value with the skip model property set to the given value, then restores the previous state of the property.
+   *
+   * @param <T>
+   *          the type of the computed value
+   * @param resourceSet
+   *          the resource set to configure
+   * @param skipModel
+   *          {@code true} to skip model loading while the value is computed
+   * @param supplier
+   *          computes the value
+   * @return the computed value
+   */
+  public static <T> T callWithSkipModel(final @NonNull ResourceSet resourceSet, final boolean skipModel, final @NonNull Supplier<T> supplier) {
+    Map<Object, Object> options = resourceSet.getLoadOptions();
+    boolean wasSet = options.containsKey(SKIP_MODEL);
+    Object previous = options.get(SKIP_MODEL);
+    options.put(SKIP_MODEL, skipModel);
+    try {
+      return supplier.get();
+    } finally {
+      if (wasSet) {
+        options.put(SKIP_MODEL, previous);
+      } else {
+        options.remove(SKIP_MODEL);
+      }
+    }
   }
 }
