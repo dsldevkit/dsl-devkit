@@ -10,6 +10,7 @@
  *******************************************************************************/
 package com.avaloq.tools.ddk.xtext.builder.resourceloader;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
@@ -21,6 +22,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
@@ -151,6 +153,74 @@ public class ParallelResourceLoaderTest {
   }
 
   @Test
+  public void loadedResultsAreHandedOutInWorkloadOrder() {
+    // four threads and a synchronous hand-off: eight positions after the results handed out, so all load before any is taken
+    List<URI> uris = uris(8);
+    for (int queueSize : QUEUE_SIZES) {
+      LoadOperation operation = load(uris, queueSize, 4, GENEROUS_TIMEOUT_MILLIS, uri -> {
+        // the earlier resources take longer, so the threads finish them out of workload order
+        Uninterruptibles.sleepUninterruptibly(10L * (uris.size() - uris.indexOf(uri)), TimeUnit.MILLISECONDS);
+        return new ResourceImpl(uri);
+      });
+      try {
+        Uninterruptibles.sleepUninterruptibly(SETTLE_MILLIS, TimeUnit.MILLISECONDS);
+        List<URI> handedOut = new ArrayList<>();
+        while (operation.hasNext()) {
+          handedOut.add(operation.next().getResource().getURI());
+        }
+        assertEquals(uris, handedOut, "results must be handed out in workload order, whatever order the threads finished in");
+      } finally {
+        operation.cancel();
+      }
+    }
+  }
+
+  @Test
+  public void resultIsNotHeldBackForAnEarlierResourceStillLoading() {
+    List<URI> uris = uris(2);
+    CountDownLatch firstReleased = new CountDownLatch(1);
+    LoadOperation operation = load(uris, 0, 2, GENEROUS_TIMEOUT_MILLIS, uri -> {
+      if (uris.get(0).equals(uri)) {
+        Uninterruptibles.awaitUninterruptibly(firstReleased);
+      }
+      return new ResourceImpl(uri);
+    });
+    try {
+      assertSame(uris.get(1), operation.next().getResource().getURI(), "a loaded result must not wait for the resource before it");
+      firstReleased.countDown();
+      assertSame(uris.get(0), operation.next().getResource().getURI());
+    } finally {
+      firstReleased.countDown();
+      operation.cancel();
+    }
+  }
+
+  @Test
+  public void loadsAheadOfTheResultsHandedOutAreBounded() {
+    List<URI> uris = uris(10);
+    Set<URI> loaded = ConcurrentHashMap.newKeySet();
+    // two threads and a synchronous hand-off: four positions after the results handed out
+    LoadOperation operation = load(uris, 0, 2, GENEROUS_TIMEOUT_MILLIS, uri -> {
+      loaded.add(uri);
+      return new ResourceImpl(uri);
+    });
+    try {
+      Uninterruptibles.sleepUninterruptibly(SETTLE_MILLIS, TimeUnit.MILLISECONDS);
+      assertEquals(Set.copyOf(uris.subList(0, 4)), loaded, "loaded before any result is handed out");
+
+      assertSame(uris.get(0), operation.next().getResource().getURI());
+      Uninterruptibles.sleepUninterruptibly(SETTLE_MILLIS, TimeUnit.MILLISECONDS);
+      assertEquals(Set.copyOf(uris.subList(0, 5)), loaded, "loaded after one result is handed out");
+
+      assertEquals(Set.copyOf(uris.subList(5, 10)), Set.copyOf(operation.cancel()), "cancel must return the resources not loaded");
+      Uninterruptibles.sleepUninterruptibly(SETTLE_MILLIS, TimeUnit.MILLISECONDS);
+      assertEquals(5, loaded.size(), "no load may start after cancel");
+    } finally {
+      operation.cancel();
+    }
+  }
+
+  @Test
   public void workerKeepsItsOwnUriHandlerWhenParentUsesTheStockHandler() {
     ResourceSet parent = new XtextResourceSet();
     parent.getLoadOptions().put(OTHER_OPTION, Boolean.TRUE);
@@ -226,12 +296,28 @@ public class ParallelResourceLoaderTest {
     }
   }
 
+  private static List<URI> uris(final int count) {
+    List<URI> uris = new ArrayList<>();
+    for (int i = 0; i < count; i++) {
+      uris.add(URI.createURI("platform:/resource/project/resource" + i + ".test"));
+    }
+    return uris;
+  }
+
   private static LoadOperation load(final List<URI> uris, final int queueSize, final long timeoutMillis, final Function<URI, Resource> loadFunction) {
-    return load(new ResourceSetImpl(), ResourceSetImpl::new, uris, queueSize, timeoutMillis, (uri, localResourceSet) -> loadFunction.apply(uri));
+    return load(uris, queueSize, 1, timeoutMillis, loadFunction);
+  }
+
+  private static LoadOperation load(final List<URI> uris, final int queueSize, final int nThreads, final long timeoutMillis, final Function<URI, Resource> loadFunction) {
+    return load(new ResourceSetImpl(), ResourceSetImpl::new, uris, queueSize, nThreads, timeoutMillis, (uri, localResourceSet) -> loadFunction.apply(uri));
   }
 
   private static LoadOperation load(final ResourceSet parent, final Supplier<ResourceSet> workerResourceSets, final List<URI> uris, final int queueSize, final long timeoutMillis, final BiFunction<URI, ResourceSet, Resource> loadFunction) {
-    ParallelResourceLoader loader = new ParallelResourceLoader(resourceSetProvider(workerResourceSets), new Sorter.NoSorting(), 1, queueSize) {
+    return load(parent, workerResourceSets, uris, queueSize, 1, timeoutMillis, loadFunction);
+  }
+
+  private static LoadOperation load(final ResourceSet parent, final Supplier<ResourceSet> workerResourceSets, final List<URI> uris, final int queueSize, final int nThreads, final long timeoutMillis, final BiFunction<URI, ResourceSet, Resource> loadFunction) {
+    ParallelResourceLoader loader = new ParallelResourceLoader(resourceSetProvider(workerResourceSets), new Sorter.NoSorting(), nThreads, queueSize) {
       @Override
       protected Resource loadResource(final URI uri, final ResourceSet localResourceSet, final ResourceSet parentResourceSet) {
         return loadFunction.apply(uri, localResourceSet);

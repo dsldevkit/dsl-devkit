@@ -13,10 +13,13 @@ package com.avaloq.tools.ddk.xtext.builder.resourceloader;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.BitSet;
 import java.util.List;
 import java.util.Map;
+import java.util.NavigableMap;
 import java.util.NoSuchElementException;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.ExecutorService;
@@ -156,6 +159,12 @@ public class ParallelResourceLoader extends AbstractResourceLoader {
 
   /**
    * Parallel load operation implementation.
+   * <p>
+   * The resources scheduled by {@link #startThreads()} are handed out in the order of the workload, which the builder sorts to build the resources a resource
+   * depends on before it, as far as they are loaded: a result is never held back for a resource before it which is still being loaded. Only resources within a
+   * window of positions after the number of results handed out are loaded, which bounds the loaded resources not handed out yet, as the result queue does
+   * otherwise. Subclasses scheduling the loads themselves get the results as they come.
+   * </p>
    */
   @SuppressWarnings("PMD.PublicMemberInNonPublicType") // Public methods needed for subclass access in other packages
   protected class ParallelLoadOperation implements LoadOperation {
@@ -169,16 +178,12 @@ public class ParallelResourceLoader extends AbstractResourceLoader {
 
     private int toProcess;
     private Collection<URI> workload;
+    /** The results in workload order, {@code null} unless the loads were scheduled by {@link #startThreads()}. */
+    private InOrderResults inOrderResults;
 
     public ParallelLoadOperation(final ResourceSet parent, final IProject project) {
       this.parent = parent;
-      if (queueSize == -1) {
-        this.resourceQueue = new LinkedBlockingQueue<Triple<URI, Resource, Throwable>>();
-      } else if (queueSize == 0) {
-        this.resourceQueue = new SynchronousQueue<Triple<URI, Resource, Throwable>>();
-      } else {
-        this.resourceQueue = new ArrayBlockingQueue<Triple<URI, Resource, Throwable>>(queueSize);
-      }
+      this.resourceQueue = createResultQueue(queueSize);
       final boolean parentIsIndexing = BuildPhases.isIndexing(parent);
       final Set<URI> parentSourceLevelUris = SourceLevelURIsAdapter.findInstalledAdapter(parent).getSourceLevelURIs();
       // copied on the calling thread, which keeps changing the parent's options while the workers start
@@ -220,14 +225,18 @@ public class ParallelResourceLoader extends AbstractResourceLoader {
      */
     private class ResourceLoadJob implements Runnable {
       private final URI uri;
+      private final int index;
 
-      ResourceLoadJob(final URI uri) {
+      ResourceLoadJob(final URI uri, final int index) {
         this.uri = uri;
+        this.index = index;
       }
 
       @Override
       public void run() {
-        loadResource(uri);
+        if (inOrderResults.awaitTurn(index)) {
+          inOrderResults.put(index, load(uri));
+        }
       }
     }
 
@@ -241,7 +250,7 @@ public class ParallelResourceLoader extends AbstractResourceLoader {
         }
         Triple<URI, Resource, Throwable> result = null;
         try {
-          result = resourceQueue.poll(waitTime, TimeUnit.MILLISECONDS);
+          result = inOrderResults != null ? inOrderResults.take(waitTime) : resourceQueue.poll(waitTime, TimeUnit.MILLISECONDS);
         } catch (InterruptedException e) {
           Thread.currentThread().interrupt();
         }
@@ -301,11 +310,17 @@ public class ParallelResourceLoader extends AbstractResourceLoader {
     }
 
     /**
-     * Start the threads.
+     * Start the threads. The results are handed out in the order of the workload, as far as they are loaded.
+     * <p>
+     * Subclasses overriding this method have to load the resources with {@link #loadResource(URI)}; the results are then handed out as they come.
+     * </p>
      */
     protected void startThreads() {
-      for (final URI uri : workload) {
-        executor.execute(new ResourceLoadJob(uri));
+      // twice as many positions as threads, so that the threads keep loading while one resource takes longer than the others
+      List<URI> uris = List.copyOf(workload);
+      inOrderResults = new InOrderResults(uris, queueSize < 0 ? Integer.MAX_VALUE : 2 * getNThreads() + queueSize);
+      for (int index = 0; index < uris.size(); index++) {
+        executor.execute(new ResourceLoadJob(uris.get(index), index));
       }
       executor.shutdown();
     }
@@ -314,14 +329,15 @@ public class ParallelResourceLoader extends AbstractResourceLoader {
     @SuppressFBWarnings("AT_STALE_THREAD_WRITE_OF_PRIMITIVE")
     public Collection<URI> cancel() {
       toProcess = 0;
-      List<Runnable> jobs = executor.shutdownNow();
-      List<URI> ret = Lists.newArrayList();
-      for (Runnable job : jobs) {
-        if (job instanceof ResourceLoadJob) {
-          ret.add(((ResourceLoadJob) job).uri);
-        }
+      if (inOrderResults != null) {
+        // no load may start any more before the jobs are dropped, so that a job a thread has just taken cannot slip through
+        Collection<URI> notStarted = inOrderResults.cancel();
+        executor.shutdownNow();
+        return notStarted;
       }
-      return ret;
+      // the jobs of subclasses scheduling the loads themselves are unknown
+      executor.shutdownNow();
+      return Lists.newArrayList();
     }
 
     /**
@@ -331,6 +347,17 @@ public class ParallelResourceLoader extends AbstractResourceLoader {
      *          the {@link URI} of the {@link Resource} to be loaded
      */
     protected void loadResource(final URI uri) {
+      publishLoadResult(load(uri));
+    }
+
+    /**
+     * Load the {@link Resource} with the given {@link URI}.
+     *
+     * @param uri
+     *          the {@link URI} of the {@link Resource} to be loaded
+     * @return the URI, the resource or {@code null} if parallel loading is not supported, and the failure or {@code null}, never {@code null}
+     */
+    private Triple<URI, Resource, Throwable> load(final URI uri) {
       Throwable exception = null;
       Resource resource = null;
       currentlyProcessedUris.add(uri);
@@ -346,7 +373,7 @@ public class ParallelResourceLoader extends AbstractResourceLoader {
       }
 
       currentlyProcessedUris.remove(uri);
-      publishLoadResult(Tuples.create(uri, resource, exception));
+      return Tuples.create(uri, resource, exception);
     }
 
     private boolean parallelLoadingSupported(final URI uri) {
@@ -394,6 +421,127 @@ public class ParallelResourceLoader extends AbstractResourceLoader {
       } catch (InterruptedException e) {
         Thread.currentThread().interrupt();
       }
+    }
+  }
+
+  /**
+   * Creates the queue for the results of loads scheduled by subclasses.
+   *
+   * @param queueSize
+   *          the queue size, -1 for an unbounded queue and 0 for a synchronous hand-off
+   * @return the queue, never {@code null}
+   */
+  private static BlockingQueue<Triple<URI, Resource, Throwable>> createResultQueue(final int queueSize) {
+    if (queueSize == -1) {
+      return new LinkedBlockingQueue<>();
+    } else if (queueSize == 0) {
+      return new SynchronousQueue<>();
+    }
+    return new ArrayBlockingQueue<>(queueSize);
+  }
+
+  /**
+   * Hands out the load results in the order of their positions in the workload, as far as they are loaded: the result with the lowest position is handed out,
+   * without waiting for a result with a lower position still being loaded. A load may start only within a window of positions after the number of results
+   * handed out. The loads are started in workload order, so a load can always start while no result is available.
+   */
+  private static final class InOrderResults {
+
+    private final List<URI> workload;
+    private final int window;
+    private final NavigableMap<Integer, Triple<URI, Resource, Throwable>> results = new TreeMap<>();
+    private final BitSet started = new BitSet();
+    private int handedOut;
+    private boolean cancelled;
+
+    /**
+     * Creates a new instance.
+     *
+     * @param workload
+     *          the URIs to load, must not be {@code null}
+     * @param window
+     *          the number of positions after the number of results handed out that may be loaded, at least 1
+     */
+    InOrderResults(final List<URI> workload, final int window) {
+      this.workload = workload;
+      this.window = window;
+    }
+
+    /**
+     * Waits until the load at the given position may start.
+     *
+     * @param index
+     *          the position in the workload
+     * @return {@code true} if the load may start, {@code false} if the operation was cancelled or the thread interrupted
+     */
+    synchronized boolean awaitTurn(final int index) {
+      try {
+        while (!cancelled && (long) index - handedOut >= window) {
+          wait();
+        }
+      } catch (InterruptedException e) {
+        Thread.currentThread().interrupt();
+        return false;
+      }
+      if (cancelled) {
+        return false;
+      }
+      started.set(index);
+      return true;
+    }
+
+    /**
+     * Publishes the result at the given position.
+     *
+     * @param index
+     *          the position in the workload
+     * @param result
+     *          the load result, must not be {@code null}
+     */
+    synchronized void put(final int index, final Triple<URI, Resource, Throwable> result) {
+      if (!cancelled) {
+        results.put(index, result);
+        notifyAll();
+      }
+    }
+
+    /**
+     * Takes the available result with the lowest position, waiting at most the given time for one.
+     *
+     * @param timeoutMillis
+     *          the maximum time to wait in milliseconds
+     * @return the result, or {@code null} if none is available in time
+     * @throws InterruptedException
+     *           if the thread is interrupted while waiting
+     */
+    synchronized Triple<URI, Resource, Throwable> take(final long timeoutMillis) throws InterruptedException {
+      long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMillis);
+      while (results.isEmpty()) {
+        long remaining = deadline - System.nanoTime();
+        if (remaining <= 0) {
+          return null;
+        }
+        TimeUnit.NANOSECONDS.timedWait(this, remaining);
+      }
+      handedOut++;
+      notifyAll();
+      return results.pollFirstEntry().getValue();
+    }
+
+    /**
+     * Cancels the loads which have not started yet; no load starts afterwards.
+     *
+     * @return the URIs of the loads which did not start, never {@code null}
+     */
+    synchronized Collection<URI> cancel() {
+      cancelled = true;
+      results.clear();
+      notifyAll();
+      List<URI> notStarted = Lists.newArrayList();
+      for (int index = started.nextClearBit(0); index < workload.size(); index = started.nextClearBit(index + 1)) {
+        notStarted.add(workload.get(index));
+      }
+      return notStarted;
     }
   }
 
