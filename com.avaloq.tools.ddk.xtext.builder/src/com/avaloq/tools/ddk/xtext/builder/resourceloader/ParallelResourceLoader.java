@@ -312,11 +312,13 @@ public class ParallelResourceLoader extends AbstractResourceLoader {
     /**
      * Start the threads. The results are handed out in the order of the workload, as far as they are loaded.
      * <p>
-     * Subclasses overriding this method have to load the resources with {@link #loadResource(URI)}; the results are then handed out as they come.
+     * Subclasses overriding this method have to load the resources with {@link #loadResource(URI)}; the results are then handed out as they come. They must
+     * not call this implementation as well, since the results of their loads are then not handed out.
      * </p>
      */
     protected void startThreads() {
-      // twice as many positions as threads, so that the threads keep loading while one resource takes longer than the others
+      // the positions are taken by the loads in progress as well as by the results not handed out yet: with twice as many positions as threads, the threads
+      // keep loading ahead while the builder processes a resource, so that the builder does not wait for a load each time it gets ahead
       List<URI> uris = List.copyOf(workload);
       inOrderResults = new InOrderResults(uris, queueSize < 0 ? Integer.MAX_VALUE : 2 * getNThreads() + queueSize);
       for (int index = 0; index < uris.size(); index++) {
@@ -341,7 +343,11 @@ public class ParallelResourceLoader extends AbstractResourceLoader {
     }
 
     /**
-     * Load the {@link Resource} with the given {@link URI} and publish the load result.
+     * Load the {@link Resource} with the given {@link URI} and publish the load result to the result queue.
+     * <p>
+     * Only subclasses overriding {@link #startThreads()} call this method: the loads scheduled by {@link #startThreads()} do not, so overriding it does not
+     * change them.
+     * </p>
      *
      * @param uri
      *          the {@link URI} of the {@link Resource} to be loaded
