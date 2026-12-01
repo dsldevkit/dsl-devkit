@@ -17,6 +17,7 @@ import java.util.Map;
 
 import org.eclipse.emf.common.util.WrappedException;
 import org.eclipse.emf.ecore.EObject;
+import org.eclipse.emf.ecore.resource.ResourceSet;
 import org.eclipse.emf.ecore.util.EcoreUtil;
 import org.eclipse.xtext.resource.persistence.StorageAwareResource;
 
@@ -69,12 +70,16 @@ final class ProxyModelAssociationsAdapter extends InferredModelAssociator.Adapte
     synchronized (resource) {
       if (resource.eAdapters().remove(this)) { // NOPMD - CollectionTypeMismatch (false positive: `this` implements `InferredModelAssociator.Adapter`)
         DirectLinkingResourceStorageLoadable loadable = (DirectLinkingResourceStorageLoadable) ((DirectLinkingResourceStorageFacade) resource.getResourceStorageFacade()).getOrCreateResourceStorageLoadable(resource);
+        ResourceSet resourceSet = resource.getResourceSet();
+        boolean oldSkipModel = ResourceSetOptions.skipModel(resourceSet);
         try {
           // the associations are mappings from AST model elements to inferred model elements (and back) so we cannot skip loading the model.
-          ResourceSetOptions.setSkipModel(resource.getResourceSet(), false);
+          ResourceSetOptions.setSkipModel(resourceSet, false);
           loadable.loadIntoResource(resource, ResourceLoadMode.ONLY_ASSOCIATIONS);
         } catch (IOException e) {
           throw new WrappedException(e);
+        } finally {
+          ResourceSetOptions.setSkipModel(resourceSet, oldSkipModel);
         }
       }
       loaded = true;
