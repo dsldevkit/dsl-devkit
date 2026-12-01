@@ -25,9 +25,11 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicReference;
@@ -35,6 +37,7 @@ import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
+import org.eclipse.core.resources.IProject;
 import org.eclipse.emf.common.util.URI;
 import org.eclipse.emf.common.util.WrappedException;
 import org.eclipse.emf.ecore.resource.Resource;
@@ -44,15 +47,16 @@ import org.eclipse.emf.ecore.resource.impl.ResourceSetImpl;
 import org.eclipse.emf.ecore.xmi.XMLResource;
 import org.eclipse.xtext.builder.resourceloader.IResourceLoader.LoadOperation;
 import org.eclipse.xtext.builder.resourceloader.IResourceLoader.LoadOperationException;
-import org.eclipse.xtext.builder.resourceloader.IResourceLoader.Sorter;
 import org.eclipse.xtext.resource.IResourceServiceProvider;
 import org.eclipse.xtext.resource.XtextPlatformResourceURIHandler;
 import org.eclipse.xtext.resource.XtextResourceSet;
 import org.eclipse.xtext.resource.impl.ResourceDescriptionsProvider;
 import org.eclipse.xtext.resource.persistence.SourceLevelURIsAdapter;
 import org.eclipse.xtext.ui.resource.IResourceSetProvider;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
+import com.google.common.collect.Maps;
 import com.google.common.util.concurrent.Uninterruptibles;
 import com.google.inject.Guice;
 
@@ -72,6 +76,13 @@ public class ParallelResourceLoaderTest {
   private static final int[] QUEUE_SIZES = {-1, 0};
   private static final String OTHER_OPTION = "other.option";
   private static final String LATE_OPTION = "late.option";
+  /** The executors of the load operations created by {@link #load}, to wait until their loads end. */
+  private static final Map<LoadOperation, ExecutorService> EXECUTORS = Maps.newConcurrentMap();
+
+  @AfterEach
+  public void forgetExecutors() {
+    EXECUTORS.clear();
+  }
 
   @Test
   public void timeoutAbandonsEveryOutstandingLoad() {
@@ -153,7 +164,7 @@ public class ParallelResourceLoaderTest {
   }
 
   @Test
-  public void loadedResultsAreHandedOutInWorkloadOrder() {
+  public void loadedResultsAreHandedOutInWorkloadOrder() throws InterruptedException {
     // four threads and a synchronous hand-off: eight positions after the results handed out, so all load before any is taken
     List<URI> uris = uris(8);
     for (int queueSize : QUEUE_SIZES) {
@@ -163,7 +174,7 @@ public class ParallelResourceLoaderTest {
         return new ResourceImpl(uri);
       });
       try {
-        Uninterruptibles.sleepUninterruptibly(SETTLE_MILLIS, TimeUnit.MILLISECONDS);
+        assertTrue(EXECUTORS.remove(operation).awaitTermination(GENEROUS_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS), "all loads must end before any result is taken");
         List<URI> handedOut = new ArrayList<>();
         while (operation.hasNext()) {
           handedOut.add(operation.next().getResource().getURI());
@@ -199,16 +210,23 @@ public class ParallelResourceLoaderTest {
   public void loadsAheadOfTheResultsHandedOutAreBounded() {
     List<URI> uris = uris(10);
     Set<URI> loaded = ConcurrentHashMap.newKeySet();
+    CountDownLatch fourLoaded = new CountDownLatch(4);
+    CountDownLatch fiveLoaded = new CountDownLatch(5);
     // two threads and a synchronous hand-off: four positions after the results handed out
     LoadOperation operation = load(uris, 0, 2, GENEROUS_TIMEOUT_MILLIS, uri -> {
       loaded.add(uri);
+      fourLoaded.countDown();
+      fiveLoaded.countDown();
       return new ResourceImpl(uri);
     });
     try {
+      assertAwaited(fourLoaded);
+      // a load beyond the window would start right after these
       Uninterruptibles.sleepUninterruptibly(SETTLE_MILLIS, TimeUnit.MILLISECONDS);
       assertEquals(Set.copyOf(uris.subList(0, 4)), loaded, "loaded before any result is handed out");
 
-      assertSame(uris.get(0), operation.next().getResource().getURI());
+      assertTrue(uris.subList(0, 4).contains(operation.next().getResource().getURI()));
+      assertAwaited(fiveLoaded);
       Uninterruptibles.sleepUninterruptibly(SETTLE_MILLIS, TimeUnit.MILLISECONDS);
       assertEquals(Set.copyOf(uris.subList(0, 5)), loaded, "loaded after one result is handed out");
 
@@ -317,12 +335,7 @@ public class ParallelResourceLoaderTest {
   }
 
   private static LoadOperation load(final ResourceSet parent, final Supplier<ResourceSet> workerResourceSets, final List<URI> uris, final int queueSize, final int nThreads, final long timeoutMillis, final BiFunction<URI, ResourceSet, Resource> loadFunction) {
-    ParallelResourceLoader loader = new ParallelResourceLoader(resourceSetProvider(workerResourceSets), new Sorter.NoSorting(), nThreads, queueSize) {
-      @Override
-      protected Resource loadResource(final URI uri, final ResourceSet localResourceSet, final ResourceSet parentResourceSet) {
-        return loadFunction.apply(uri, localResourceSet);
-      }
-    };
+    ParallelResourceLoader loader = new TestLoader(resourceSetProvider(workerResourceSets), nThreads, queueSize, loadFunction);
     IResourceServiceProvider.Registry registry = mock(IResourceServiceProvider.Registry.class);
     Guice.createInjector(binder -> binder.bind(IResourceServiceProvider.Registry.class).toInstance(registry)).injectMembers(loader);
     loader.setTimeout(timeoutMillis, TimeUnit.MILLISECONDS);
@@ -338,10 +351,40 @@ public class ParallelResourceLoaderTest {
     assertInstanceOf(TimeoutException.class, timeout.getCause());
   }
 
+  private static void assertAwaited(final CountDownLatch loads) {
+    assertTrue(Uninterruptibles.awaitUninterruptibly(loads, GENEROUS_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS), "the expected loads did not happen");
+  }
+
   private static IResourceSetProvider resourceSetProvider(final Supplier<ResourceSet> workerResourceSets) {
     IResourceSetProvider provider = mock(IResourceSetProvider.class);
     when(provider.get(any())).thenAnswer(invocation -> workerResourceSets.get());
     return provider;
+  }
+
+  /**
+   * Loads with a given function, and records the executor of each load operation in {@link #EXECUTORS}.
+   */
+  private static final class TestLoader extends ParallelResourceLoader {
+
+    private final BiFunction<URI, ResourceSet, Resource> loadFunction;
+
+    TestLoader(final IResourceSetProvider resourceSetProvider, final int nThreads, final int queueSize, final BiFunction<URI, ResourceSet, Resource> loadFunction) {
+      super(resourceSetProvider, new Sorter.NoSorting(), nThreads, queueSize);
+      this.loadFunction = loadFunction;
+    }
+
+    @Override
+    public LoadOperation create(final ResourceSet parent, final IProject project) {
+      ParallelLoadOperation operation = new ParallelLoadOperation(parent, project);
+      LoadOperation checked = new CheckedLoadOperation(operation);
+      EXECUTORS.put(checked, operation.getExecutor());
+      return checked;
+    }
+
+    @Override
+    protected Resource loadResource(final URI uri, final ResourceSet localResourceSet, final ResourceSet parentResourceSet) {
+      return loadFunction.apply(uri, localResourceSet);
+    }
   }
 
 }
