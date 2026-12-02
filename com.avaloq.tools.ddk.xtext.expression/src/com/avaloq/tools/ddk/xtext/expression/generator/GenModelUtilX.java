@@ -11,6 +11,7 @@
 package com.avaloq.tools.ddk.xtext.expression.generator;
 
 import java.util.Iterator;
+import java.util.Locale;
 import java.util.Objects;
 
 import org.eclipse.emf.codegen.ecore.genmodel.GenClass;
@@ -116,7 +117,7 @@ public class GenModelUtilX {
     final EPackage ePackage = eClass.getEPackage();
     final GenPackage genPackage = genPackage(ePackage);
     if (genPackage != null && genPackage.isLiteralsInterface()) {
-      return literalIdentifier(eClass) + "__" + format(feature.getName()).toUpperCase();
+      return literalIdentifier(eClass) + "__" + format(feature.getName()).toUpperCase(Locale.ENGLISH);
     } else {
       return qualifiedPackageInterfaceName(ePackage) + ".eINSTANCE.get" + eClass.getName() + "_" + toFirstUpper(feature.getName()) + "()";
     }
@@ -125,7 +126,7 @@ public class GenModelUtilX {
   protected String _literalIdentifier(final EClass eClass) {
     final GenPackage genPackage = genPackage(eClass.getEPackage());
     if (genPackage != null && genPackage.isLiteralsInterface()) {
-      return genPackage.getQualifiedPackageInterfaceName() + ".Literals." + format(eClass.getName()).toUpperCase();
+      return genPackage.getQualifiedPackageInterfaceName() + ".Literals." + format(eClass.getName()).toUpperCase(Locale.ENGLISH);
     } else {
       return qualifiedPackageInterfaceName(eClass.getEPackage()) + ".eINSTANCE.get" + eClass.getName() + "()";
     }
@@ -143,7 +144,7 @@ public class GenModelUtilX {
 
   // e.g. EcorePackage.ENAMED_ELEMENT
   public String classifierIdLiteral(final EClass eClass) {
-    return qualifiedPackageInterfaceName(eClass.getEPackage()) + "." + format(eClass.getName()).toUpperCase();
+    return qualifiedPackageInterfaceName(eClass.getEPackage()) + "." + format(eClass.getName()).toUpperCase(Locale.ENGLISH);
   }
 
   protected String _instanceClassName(final Void classifier) {
@@ -388,9 +389,9 @@ public class GenModelUtilX {
       return value;
     }
     if (value.length() == 1) {
-      return value.toUpperCase();
+      return value.toUpperCase(Locale.ENGLISH);
     }
-    return value.substring(0, 1).toUpperCase() + value.substring(1);
+    return value.substring(0, 1).toUpperCase(Locale.ENGLISH) + value.substring(1);
   }
 
 }

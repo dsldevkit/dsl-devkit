@@ -10,6 +10,8 @@
  *******************************************************************************/
 package com.avaloq.tools.ddk.xtext.format.resource;
 
+import java.util.Locale;
+
 import org.eclipse.emf.ecore.EObject;
 import org.eclipse.xtext.AbstractRule;
 import org.eclipse.xtext.EcoreUtil2;
@@ -130,7 +132,7 @@ public class FormatResourceDescriptionStrategy extends DefaultResourceDescriptio
     String ruleContainingGrammarName = rule.getTargetRule().getType().getMetamodel().getAlias();
     String grammarElementName = "com.avaloq.tools.dsl." + ruleContainingGrammarName + "." + ruleContainingGrammarName + "." + ruleName;
     if (ruleContainingGrammarName == null) {
-      grammarElementName = EcoreUtil2.getContainerOfType(rule.getTargetRule().getType().getMetamodel(), Grammar.class).getName().toLowerCase() + "." + ruleName;
+      grammarElementName = EcoreUtil2.getContainerOfType(rule.getTargetRule().getType().getMetamodel(), Grammar.class).getName().toLowerCase(Locale.ENGLISH) + "." + ruleName;
     }
     return grammarElementName;
   }
