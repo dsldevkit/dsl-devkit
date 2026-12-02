@@ -30,7 +30,6 @@
     <exclude name="NullAssignment"/>
     <exclude name="SingleMethodSingleton"/>
     <exclude name="UseEqualsToCompareStrings"/><!--Checkstyle-->
-    <exclude name="UseLocaleWithCaseConversions"/>
     <exclude name="UseProperClassLoader"/>
     <exclude name="ProperCloneImplementation"/><!--Checkstyle-->
     <exclude name="TestClassWithoutTestCases"/>
