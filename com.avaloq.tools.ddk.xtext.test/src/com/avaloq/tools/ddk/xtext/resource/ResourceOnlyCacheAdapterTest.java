@@ -214,6 +214,16 @@ public class ResourceOnlyCacheAdapterTest {
   }
 
   @Test
+  void phaseTwoIsDisabledOnlyByFalse() {
+    System.setProperty(ResourceOnlyCacheAdapter.PHASE_TWO_PROPERTY, "");
+    assertTrue(ResourceOnlyCacheAdapter.isPhaseTwoEnabled(), "an empty value");
+    System.setProperty(ResourceOnlyCacheAdapter.PHASE_TWO_PROPERTY, "1");
+    assertTrue(ResourceOnlyCacheAdapter.isPhaseTwoEnabled(), "a value other than false");
+    System.setProperty(ResourceOnlyCacheAdapter.PHASE_TWO_PROPERTY, "FALSE");
+    assertFalse(ResourceOnlyCacheAdapter.isPhaseTwoEnabled(), "false in upper case");
+  }
+
+  @Test
   void phaseTwoInstallerOnlyInstallsWhileNotIndexing() {
     ResourceSet resourceSet = new ResourceSetImpl();
     ResourceOnlyCacheAdapter.PhaseTwoInstaller.addTo(resourceSet);
