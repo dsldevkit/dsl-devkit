@@ -64,10 +64,10 @@ public class ResourceOnlyCacheAdapter extends CacheAdapter {
   /**
    * Returns whether the resource-only cache adapter is used in the second build phase.
    *
-   * @return {@code false} if {@value #PHASE_TWO_PROPERTY} is set to {@code false}, {@code true} otherwise
+   * @return {@code false} if {@value #PHASE_TWO_PROPERTY} is set to {@code false} (ignoring case), {@code true} otherwise
    */
   public static boolean isPhaseTwoEnabled() {
-    return Boolean.parseBoolean(System.getProperty(PHASE_TWO_PROPERTY, Boolean.TRUE.toString()));
+    return !Boolean.FALSE.toString().equalsIgnoreCase(System.getProperty(PHASE_TWO_PROPERTY));
   }
 
   /**
@@ -144,8 +144,9 @@ public class ResourceOnlyCacheAdapter extends CacheAdapter {
    * {@link BuildPhases#isIndexing(Notifier) indexing}, i.e. in the second (linking, validation and generation) build phase.
    * <p>
    * A builder adds it to its resource set before the second build phase and removes it afterwards; it is meant for build resource sets only, whose
-   * objects change only through explicit cache clears (installing or discarding the derived state) or inside
-   * {@link OnChangeEvictingCache#execWithoutCacheClear(Resource, org.eclipse.xtext.util.concurrent.IUnitOfWork) execWithoutCacheClear} (linking).
+   * objects change only through explicit cache clears (installing or discarding the derived state), inside
+   * {@link OnChangeEvictingCache#execWithoutCacheClear(Resource, org.eclipse.xtext.util.concurrent.IUnitOfWork) execWithoutCacheClear} (linking) or
+   * through memoizing getters, which must store a value that does not invalidate the values the cache already holds.
    * The {@code ParallelResourceLoader} of {@code com.avaloq.tools.ddk.xtext.builder} adds it to the resource sets of its loader
    * threads if the resource set of the build has it. Does nothing if {@value ResourceOnlyCacheAdapter#PHASE_TWO_PROPERTY} is {@code false}.
    * </p>
