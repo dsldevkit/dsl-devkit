@@ -15,6 +15,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
 
 import org.eclipse.emf.common.util.EList;
 import org.eclipse.emf.common.util.URI;
@@ -30,6 +33,7 @@ import org.eclipse.xtext.resource.DerivedStateAwareResource;
 import org.eclipse.xtext.resource.IDerivedStateComputer;
 import org.eclipse.xtext.util.OnChangeEvictingCache;
 import org.eclipse.xtext.util.OnChangeEvictingCache.CacheAdapter;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -192,6 +196,130 @@ public class ResourceOnlyCacheAdapterTest {
     BuildPhases.setIndexing(resourceSet, true);
     Resource indexed = resourceSet.createResource(URI.createURI("test:/b.xmi"));
     assertInstanceOf(ResourceOnlyCacheAdapter.class, new OnChangeEvictingCache().getOrCreate(indexed));
+  }
+
+  @AfterEach
+  void clearPhaseTwoProperty() {
+    System.clearProperty(ResourceOnlyCacheAdapter.PHASE_TWO_PROPERTY);
+  }
+
+  @Test
+  void phaseTwoIsEnabledByDefault() {
+    System.clearProperty(ResourceOnlyCacheAdapter.PHASE_TWO_PROPERTY);
+    assertTrue(ResourceOnlyCacheAdapter.isPhaseTwoEnabled());
+    System.setProperty(ResourceOnlyCacheAdapter.PHASE_TWO_PROPERTY, Boolean.TRUE.toString());
+    assertTrue(ResourceOnlyCacheAdapter.isPhaseTwoEnabled());
+    System.setProperty(ResourceOnlyCacheAdapter.PHASE_TWO_PROPERTY, Boolean.FALSE.toString());
+    assertFalse(ResourceOnlyCacheAdapter.isPhaseTwoEnabled(), "the property is read whenever it is used");
+  }
+
+  @Test
+  void phaseTwoInstallerOnlyInstallsWhileNotIndexing() {
+    ResourceSet resourceSet = new ResourceSetImpl();
+    ResourceOnlyCacheAdapter.PhaseTwoInstaller.addTo(resourceSet);
+    ResourceOnlyCacheAdapter.PhaseTwoInstaller.addTo(resourceSet);
+    assertEquals(1, resourceSet.eAdapters().size());
+    assertTrue(ResourceOnlyCacheAdapter.PhaseTwoInstaller.isInstalled(resourceSet));
+
+    Resource linked = addResource(resourceSet, "test:/a.xmi");
+    assertInstanceOf(ResourceOnlyCacheAdapter.class, new OnChangeEvictingCache().getOrCreate(linked));
+
+    BuildPhases.setIndexing(resourceSet, true);
+    Resource indexed = addResource(resourceSet, "test:/b.xmi");
+    assertFalse(new OnChangeEvictingCache().getOrCreate(indexed) instanceof ResourceOnlyCacheAdapter, "the first build phase is left to the IndexingInstaller");
+  }
+
+  @Test
+  void phaseTwoInstallerInstallsOnResourcesAddedTogether() {
+    ResourceSet resourceSet = new ResourceSetImpl();
+    ResourceOnlyCacheAdapter.PhaseTwoInstaller.addTo(resourceSet);
+    Resource first = new ResourceImpl(URI.createURI("test:/a.xmi"));
+    Resource second = new ResourceImpl(URI.createURI("test:/b.xmi"));
+    resourceSet.getResources().addAll(List.of(first, second));
+    assertInstanceOf(ResourceOnlyCacheAdapter.class, new OnChangeEvictingCache().getOrCreate(first));
+    assertInstanceOf(ResourceOnlyCacheAdapter.class, new OnChangeEvictingCache().getOrCreate(second));
+  }
+
+  @Test
+  void phaseTwoInstallerKeepsExistingCacheAdapter() {
+    CacheAdapter existing = new OnChangeEvictingCache().getOrCreate(resource);
+    ResourceSet resourceSet = new ResourceSetImpl();
+    ResourceOnlyCacheAdapter.PhaseTwoInstaller.addTo(resourceSet);
+    resourceSet.getResources().add(resource);
+    assertSame(existing, new OnChangeEvictingCache().getOrCreate(resource));
+  }
+
+  @Test
+  void removedPhaseTwoInstallerNoLongerInstalls() {
+    ResourceSet resourceSet = new ResourceSetImpl();
+    ResourceOnlyCacheAdapter.PhaseTwoInstaller.addTo(resourceSet);
+    final Resource linked = addResource(resourceSet, "test:/a.xmi");
+    ResourceOnlyCacheAdapter.PhaseTwoInstaller.removeFrom(resourceSet);
+    assertFalse(ResourceOnlyCacheAdapter.PhaseTwoInstaller.isInstalled(resourceSet));
+    assertTrue(resourceSet.eAdapters().isEmpty());
+
+    Resource later = addResource(resourceSet, "test:/b.xmi");
+    assertFalse(new OnChangeEvictingCache().getOrCreate(later) instanceof ResourceOnlyCacheAdapter);
+    assertInstanceOf(ResourceOnlyCacheAdapter.class, new OnChangeEvictingCache().getOrCreate(linked), "resources keep their cache adapter");
+  }
+
+  @Test
+  void phaseTwoInstallerIsNotAddedIfDisabled() {
+    System.setProperty(ResourceOnlyCacheAdapter.PHASE_TWO_PROPERTY, Boolean.FALSE.toString());
+    ResourceSet resourceSet = new ResourceSetImpl();
+    ResourceOnlyCacheAdapter.PhaseTwoInstaller.addTo(resourceSet);
+    assertFalse(ResourceOnlyCacheAdapter.PhaseTwoInstaller.isInstalled(resourceSet));
+    assertTrue(resourceSet.eAdapters().isEmpty());
+
+    Resource linked = addResource(resourceSet, "test:/a.xmi");
+    assertFalse(new OnChangeEvictingCache().getOrCreate(linked) instanceof ResourceOnlyCacheAdapter);
+  }
+
+  @Test
+  void phaseTwoInstallerDoesNotInstallOnceDisabled() {
+    ResourceSet resourceSet = new ResourceSetImpl();
+    ResourceOnlyCacheAdapter.PhaseTwoInstaller.addTo(resourceSet);
+    System.setProperty(ResourceOnlyCacheAdapter.PHASE_TWO_PROPERTY, Boolean.FALSE.toString());
+    Resource linked = addResource(resourceSet, "test:/a.xmi");
+    assertFalse(new OnChangeEvictingCache().getOrCreate(linked) instanceof ResourceOnlyCacheAdapter);
+  }
+
+  @Test
+  void indexingInstallerIsNotAffectedByThePhaseTwoProperty() {
+    System.setProperty(ResourceOnlyCacheAdapter.PHASE_TWO_PROPERTY, Boolean.FALSE.toString());
+    ResourceSet resourceSet = new ResourceSetImpl();
+    ResourceOnlyCacheAdapter.IndexingInstaller.addTo(resourceSet);
+    BuildPhases.setIndexing(resourceSet, true);
+    Resource indexed = addResource(resourceSet, "test:/a.xmi");
+    assertInstanceOf(ResourceOnlyCacheAdapter.class, new OnChangeEvictingCache().getOrCreate(indexed));
+
+    BuildPhases.setIndexing(resourceSet, false);
+    Resource linked = addResource(resourceSet, "test:/b.xmi");
+    assertFalse(new OnChangeEvictingCache().getOrCreate(linked) instanceof ResourceOnlyCacheAdapter);
+  }
+
+  @Test
+  void resourceSetWithoutInstallerKeepsTheXtextCacheAdapter() {
+    // e.g. the resource sets of the language server and of editors
+    ResourceSet resourceSet = new ResourceSetImpl();
+    Resource other = addResource(resourceSet, "test:/a.xmi");
+    CacheAdapter adapter = new OnChangeEvictingCache().getOrCreate(other);
+    assertFalse(adapter instanceof ResourceOnlyCacheAdapter);
+  }
+
+  /**
+   * Adds a new resource to the given resource set, independent of the registered resource factories.
+   *
+   * @param resourceSet
+   *          the resource set, must not be {@code null}
+   * @param uri
+   *          the URI of the resource, must not be {@code null}
+   * @return the added resource, never {@code null}
+   */
+  private static Resource addResource(final ResourceSet resourceSet, final String uri) {
+    Resource added = new ResourceImpl(URI.createURI(uri));
+    resourceSet.getResources().add(added);
+    return added;
   }
 
   @Test

@@ -53,9 +53,12 @@ import org.eclipse.xtext.resource.XtextResourceSet;
 import org.eclipse.xtext.resource.impl.ResourceDescriptionsProvider;
 import org.eclipse.xtext.resource.persistence.SourceLevelURIsAdapter;
 import org.eclipse.xtext.ui.resource.IResourceSetProvider;
+import org.eclipse.xtext.util.OnChangeEvictingCache;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
+import com.avaloq.tools.ddk.xtext.build.BuildPhases;
+import com.avaloq.tools.ddk.xtext.resource.ResourceOnlyCacheAdapter;
 import com.google.common.collect.Maps;
 import com.google.common.util.concurrent.Uninterruptibles;
 import com.google.inject.Guice;
@@ -82,6 +85,11 @@ public class ParallelResourceLoaderTest {
   @AfterEach
   public void forgetExecutors() {
     EXECUTORS.clear();
+  }
+
+  @AfterEach
+  public void clearPhaseTwoProperty() {
+    System.clearProperty(ResourceOnlyCacheAdapter.PHASE_TWO_PROPERTY);
   }
 
   @Test
@@ -289,6 +297,71 @@ public class ParallelResourceLoaderTest {
 
     assertSame(Boolean.TRUE, worker.getLoadOptions().get(OTHER_OPTION), "the options set before the operation was created must be copied");
     assertFalse(worker.getLoadOptions().containsKey(LATE_OPTION), "workers must not read the parent's options while the builder changes them");
+  }
+
+  @Test
+  public void workerGetsThePhaseTwoInstallerOfTheParent() {
+    ResourceSet parent = new XtextResourceSet();
+    ResourceOnlyCacheAdapter.PhaseTwoInstaller.addTo(parent);
+
+    Resource loaded = loadedResource(parent);
+
+    assertTrue(ResourceOnlyCacheAdapter.PhaseTwoInstaller.isInstalled(loaded.getResourceSet()), "workers must install the adapter as the parent does");
+    assertInstanceOf(ResourceOnlyCacheAdapter.class, new OnChangeEvictingCache().getOrCreate(loaded), "resources loaded by workers must get the resource-only adapter");
+  }
+
+  @Test
+  public void workerOfAParentWithoutPhaseTwoInstallerKeepsTheXtextCacheAdapter() {
+    Resource loaded = loadedResource(new XtextResourceSet());
+
+    assertFalse(ResourceOnlyCacheAdapter.PhaseTwoInstaller.isInstalled(loaded.getResourceSet()));
+    assertFalse(new OnChangeEvictingCache().getOrCreate(loaded) instanceof ResourceOnlyCacheAdapter);
+  }
+
+  @Test
+  public void workerOfAnIndexingParentDoesNotInstallTheResourceOnlyAdapter() {
+    ResourceSet parent = new XtextResourceSet();
+    ResourceOnlyCacheAdapter.PhaseTwoInstaller.addTo(parent);
+    BuildPhases.setIndexing(parent, true);
+
+    Resource loaded = loadedResource(parent);
+
+    assertFalse(new OnChangeEvictingCache().getOrCreate(loaded) instanceof ResourceOnlyCacheAdapter, "the first build phase must be unchanged");
+  }
+
+  @Test
+  public void workerDoesNotGetThePhaseTwoInstallerIfDisabled() {
+    ResourceSet parent = new XtextResourceSet();
+    ResourceOnlyCacheAdapter.PhaseTwoInstaller.addTo(parent);
+    System.setProperty(ResourceOnlyCacheAdapter.PHASE_TWO_PROPERTY, "false");
+
+    Resource loaded = loadedResource(parent);
+
+    assertFalse(ResourceOnlyCacheAdapter.PhaseTwoInstaller.isInstalled(loaded.getResourceSet()));
+    assertFalse(new OnChangeEvictingCache().getOrCreate(loaded) instanceof ResourceOnlyCacheAdapter);
+  }
+
+  /**
+   * Loads one resource into the worker's resource set, as the linker of the second build phase does, and returns it.
+   *
+   * @param parent
+   *          the parent resource set, must not be {@code null}
+   * @return the loaded resource, in the worker's resource set, never {@code null}
+   */
+  private static Resource loadedResource(final ResourceSet parent) {
+    AtomicReference<Resource> loaded = new AtomicReference<>();
+    LoadOperation operation = load(parent, XtextResourceSet::new, List.of(SLOW_URI), -1, GENEROUS_TIMEOUT_MILLIS, (uri, localResourceSet) -> {
+      Resource resource = new ResourceImpl(uri);
+      localResourceSet.getResources().add(resource);
+      loaded.set(resource);
+      return resource;
+    });
+    try {
+      operation.next();
+      return loaded.get();
+    } finally {
+      operation.cancel();
+    }
   }
 
   /**

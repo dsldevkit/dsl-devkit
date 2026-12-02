@@ -52,6 +52,7 @@ import com.avaloq.tools.ddk.xtext.build.BuildPhases;
 import com.avaloq.tools.ddk.xtext.builder.tracing.LoaderDequeueEvent;
 import com.avaloq.tools.ddk.xtext.builder.tracing.ResourceLoadEvent;
 import com.avaloq.tools.ddk.xtext.linking.ILazyLinkingResource2;
+import com.avaloq.tools.ddk.xtext.resource.ResourceOnlyCacheAdapter;
 import com.avaloq.tools.ddk.xtext.util.EmfResourceSetUtil;
 import com.google.common.base.Joiner;
 import com.google.common.collect.Lists;
@@ -185,6 +186,8 @@ public class ParallelResourceLoader extends AbstractResourceLoader {
       this.parent = parent;
       this.resourceQueue = createResultQueue(queueSize);
       final boolean parentIsIndexing = BuildPhases.isIndexing(parent);
+      // the resources loaded in the second build phase get the resource-only cache adapter if those of the parent do
+      final boolean parentHasPhaseTwoInstaller = ResourceOnlyCacheAdapter.PhaseTwoInstaller.isInstalled(parent);
       final Set<URI> parentSourceLevelUris = SourceLevelURIsAdapter.findInstalledAdapter(parent).getSourceLevelURIs();
       // copied on the calling thread, which keeps changing the parent's options while the workers start
       final Map<Object, Object> inheritedOptions = new HashMap<>(parent.getLoadOptions());
@@ -199,6 +202,9 @@ public class ParallelResourceLoader extends AbstractResourceLoader {
         protected ResourceSet initialValue() {
           ResourceSet resourceSet = getResourceSetProvider().get(project);
           BuildPhases.setIndexing(resourceSet, parentIsIndexing);
+          if (parentHasPhaseTwoInstaller) {
+            ResourceOnlyCacheAdapter.PhaseTwoInstaller.addTo(resourceSet);
+          }
           SourceLevelURIsAdapter.setSourceLevelUrisWithoutCopy(resourceSet, parentSourceLevelUris);
           resourceSet.getLoadOptions().putAll(inheritedOptions);
           if (parentStockUriHandler != null) {
