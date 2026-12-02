@@ -33,7 +33,6 @@ import org.eclipse.xtext.EcoreUtil2;
 import org.eclipse.xtext.builder.IXtextBuilderParticipant.IBuildContext;
 import org.eclipse.xtext.resource.IEObjectDescription;
 import org.eclipse.xtext.resource.IResourceDescription.Delta;
-import org.eclipse.xtext.ui.resource.IStorage2UriMapper;
 
 import com.avaloq.tools.ddk.check.check.Check;
 import com.avaloq.tools.ddk.check.check.CheckCatalog;
@@ -42,7 +41,6 @@ import com.avaloq.tools.ddk.check.generator.CheckGeneratorNaming;
 import com.avaloq.tools.ddk.check.ui.builder.util.CheckContextsExtensionHelper;
 import com.avaloq.tools.ddk.check.ui.builder.util.CheckProjectHelper;
 import com.avaloq.tools.ddk.check.ui.internal.Activator;
-import com.avaloq.tools.ddk.xtext.ui.util.RuntimeProjectUtil;
 import com.google.common.collect.ComparisonChain;
 import com.google.common.collect.Iterables;
 import com.google.common.collect.Lists;
@@ -64,7 +62,7 @@ public class CheckContextsGenerator {
   private CheckGeneratorNaming generatorNaming;
 
   @Inject
-  private IStorage2UriMapper mapper;
+  private CatalogProjectLookup projectLookup;
 
   /**
    * Update contexts file.
@@ -183,10 +181,9 @@ public class CheckContextsGenerator {
    *           the core exception
    */
   public void removeContexts(final Delta delta) throws CoreException {
-    final IProject project = RuntimeProjectUtil.getProject(delta.getUri(), mapper);
-    if (project != null) {
-      IFile file = projectHelper.getHelpFile(project, CheckContextsExtensionHelper.CONTEXTS_FILE_NAME);
-
+    final IProject project = projectLookup.getProject(delta.getUri());
+    final IFile file = project == null ? null : project.getFile(CheckContextsExtensionHelper.CONTEXTS_FILE_NAME);
+    if (file != null && file.exists()) {
       final CtxHelpModel model;
       try (InputStream contents = file.getContents()) {
         model = new CtxHelpModel(CoreUtility.getTextDocument(contents), false);
