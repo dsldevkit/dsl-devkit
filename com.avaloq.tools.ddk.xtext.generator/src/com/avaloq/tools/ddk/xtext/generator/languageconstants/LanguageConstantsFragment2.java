@@ -11,6 +11,8 @@
 
 package com.avaloq.tools.ddk.xtext.generator.languageconstants;
 
+import java.util.Locale;
+
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.eclipse.osgi.util.NLS;
@@ -79,7 +81,7 @@ public class LanguageConstantsFragment2 extends AbstractXtextGeneratorFragment {
     } else if (!getLanguage().getFileExtensions().isEmpty()) {
       return getLanguage().getFileExtensions().get(0);
     } else {
-      return GrammarUtil.getSimpleName(getGrammar()).toLowerCase();
+      return GrammarUtil.getSimpleName(getGrammar()).toLowerCase(Locale.ENGLISH);
     }
   }
 
@@ -146,7 +148,7 @@ public class LanguageConstantsFragment2 extends AbstractXtextGeneratorFragment {
           }
 
         }
-        """.formatted(grammarName, simpleName, grammarName, preferredExt, allExtensions, grammarSimpleName.toUpperCase(), simpleName, grammarSimpleName, grammarSimpleName.toUpperCase()));
+        """.formatted(grammarName, simpleName, grammarName, preferredExt, allExtensions, grammarSimpleName.toUpperCase(Locale.ENGLISH), simpleName, grammarSimpleName, grammarSimpleName.toUpperCase(Locale.ENGLISH)));
       }
     });
 

@@ -13,6 +13,7 @@ package com.avaloq.tools.ddk.xtext.export.generator;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 
@@ -214,7 +215,7 @@ public class ExportGeneratorX {
    * @return the constant name for the attribute field
    */
   public String constantName(final EAttribute attribute, final EClass exportType) {
-    return (GenModelUtil2.format(exportType.getName()) + "__" + GenModelUtil2.format(attribute.getName())).toUpperCase();
+    return (GenModelUtil2.format(exportType.getName()) + "__" + GenModelUtil2.format(attribute.getName())).toUpperCase(Locale.ENGLISH);
   }
 
   /**
@@ -227,7 +228,7 @@ public class ExportGeneratorX {
    * @return the constant name for the user data field
    */
   public String constantName(final UserData data, final EClass exportType) {
-    return (GenModelUtil2.format(exportType.getName()) + "__" + GenModelUtil2.format(data.getName())).toUpperCase();
+    return (GenModelUtil2.format(exportType.getName()) + "__" + GenModelUtil2.format(data.getName())).toUpperCase(Locale.ENGLISH);
   }
 
   /**

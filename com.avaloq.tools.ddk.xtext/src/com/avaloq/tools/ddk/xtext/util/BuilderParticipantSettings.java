@@ -10,6 +10,8 @@
  *******************************************************************************/
 package com.avaloq.tools.ddk.xtext.util;
 
+import java.util.Locale;
+
 import org.apache.logging.log4j.Logger;
 import org.apache.logging.log4j.LogManager;
 
@@ -47,7 +49,7 @@ public final class BuilderParticipantSettings {
       return true;
     }
     BuilderParticipantStatus result;
-    String value = System.getProperty(languageName, BuilderParticipantStatus.ENABLED.name()).trim().toUpperCase();
+    String value = System.getProperty(languageName, BuilderParticipantStatus.ENABLED.name()).trim().toUpperCase(Locale.ENGLISH);
     try {
       result = BuilderParticipantStatus.valueOf(value);
     } catch (IllegalArgumentException ex) {

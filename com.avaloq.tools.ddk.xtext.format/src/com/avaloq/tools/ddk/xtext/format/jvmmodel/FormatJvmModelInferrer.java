@@ -18,6 +18,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
@@ -569,7 +570,7 @@ public class FormatJvmModelInferrer extends AbstractModelInferrer {
 
   public String getLocatorActivatorName(final String partialName, final Matcher matcher) {
     return ("ActivatorFor" + partialName + getMatcherIndex(matcher) + getLocatorName(matcher.getLocator())
-        + toFirstUpper(matcher.getType().name().toLowerCase())).replace("Impl", "");
+        + toFirstUpper(matcher.getType().name().toLowerCase(Locale.ENGLISH))).replace("Impl", "");
   }
 
   public String getParameterCalculatorName(final EObject rule, final EObject directive, final Matcher matcher) {
@@ -578,7 +579,7 @@ public class FormatJvmModelInferrer extends AbstractModelInferrer {
 
   public String getParameterCalculatorName(final String partialName, final Matcher matcher) {
     return ("ParameterCalculatorFor" + partialName + getMatcherIndex(matcher) + getLocatorName(matcher.getLocator())
-        + toFirstUpper(matcher.getType().name().toLowerCase())).replace("Impl", "");
+        + toFirstUpper(matcher.getType().name().toLowerCase(Locale.ENGLISH))).replace("Impl", "");
   }
 
   protected String _getRuleName(final GrammarRule rule) {
@@ -596,7 +597,7 @@ public class FormatJvmModelInferrer extends AbstractModelInferrer {
 
   public String getMatcherName(final Matcher matcher, final EObject directive) {
     return getDirectiveName(directive) + getMatcherIndex(matcher) + getLocatorName(matcher.getLocator())
-        + toFirstUpper(matcher.getType().name().toLowerCase());
+        + toFirstUpper(matcher.getType().name().toLowerCase(Locale.ENGLISH));
   }
 
   public String getLocatorName(final EObject locator) {
