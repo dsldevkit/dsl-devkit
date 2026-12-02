@@ -38,6 +38,12 @@ import com.avaloq.tools.ddk.xtext.build.BuildPhases;
 public class ResourceOnlyCacheAdapter extends CacheAdapter {
 
   /**
+   * System property which disables the resource-only cache adapter in the second build phase if set to {@code false}; see {@link PhaseTwoInstaller}.
+   * The default is {@code true}. It is read whenever it is used.
+   */
+  public static final String PHASE_TWO_PROPERTY = "com.avaloq.tools.ddk.xtext.phaseTwoResourceOnlyCacheAdapter"; //$NON-NLS-1$
+
+  /**
    * Installs a {@link ResourceOnlyCacheAdapter} on the given resource unless it already has a {@link CacheAdapter}.
    *
    * @param resource
@@ -53,6 +59,32 @@ public class ResourceOnlyCacheAdapter extends CacheAdapter {
       adapter = newAdapter;
     }
     return adapter;
+  }
+
+  /**
+   * Returns whether the resource-only cache adapter is used in the second build phase.
+   *
+   * @return {@code false} if {@value #PHASE_TWO_PROPERTY} is set to {@code false}, {@code true} otherwise
+   */
+  public static boolean isPhaseTwoEnabled() {
+    return Boolean.parseBoolean(System.getProperty(PHASE_TWO_PROPERTY, Boolean.TRUE.toString()));
+  }
+
+  /**
+   * Installs a {@link ResourceOnlyCacheAdapter} on each resource added to a resource set by the given notification, unless it already has a
+   * {@link CacheAdapter}.
+   *
+   * @param notification
+   *          a notification of a change of the resources of a resource set, must not be {@code null}
+   */
+  private static void installOnAddedResources(final Notification notification) {
+    if (notification.getEventType() == Notification.ADD) {
+      install((Resource) notification.getNewValue());
+    } else if (notification.getEventType() == Notification.ADD_MANY) {
+      for (Object resource : (Collection<?>) notification.getNewValue()) {
+        install((Resource) resource);
+      }
+    }
   }
 
   @Override
@@ -103,13 +135,76 @@ public class ResourceOnlyCacheAdapter extends CacheAdapter {
           || !BuildPhases.isIndexing((Notifier) notification.getNotifier())) {
         return;
       }
-      if (notification.getEventType() == Notification.ADD) {
-        install((Resource) notification.getNewValue());
-      } else if (notification.getEventType() == Notification.ADD_MANY) {
-        for (Object resource : (Collection<?>) notification.getNewValue()) {
-          install((Resource) resource);
-        }
+      installOnAddedResources(notification);
+    }
+  }
+
+  /**
+   * Adapter for a {@link ResourceSet} which installs a {@link ResourceOnlyCacheAdapter} on every resource added while the resource set is not
+   * {@link BuildPhases#isIndexing(Notifier) indexing}, i.e. in the second (linking, validation and generation) build phase.
+   * <p>
+   * A builder adds it to its resource set before the second build phase and removes it afterwards; it is meant for build resource sets only, whose
+   * objects change only through explicit cache clears (installing or discarding the derived state) or inside
+   * {@link OnChangeEvictingCache#execWithoutCacheClear(Resource, org.eclipse.xtext.util.concurrent.IUnitOfWork) execWithoutCacheClear} (linking).
+   * The {@code ParallelResourceLoader} of {@code com.avaloq.tools.ddk.xtext.builder} adds it to the resource sets of its loader
+   * threads if the resource set of the build has it. Does nothing if {@value ResourceOnlyCacheAdapter#PHASE_TWO_PROPERTY} is {@code false}.
+   * </p>
+   */
+  public static final class PhaseTwoInstaller extends AdapterImpl {
+
+    private PhaseTwoInstaller() {
+      // use addTo
+    }
+
+    /**
+     * Adds a {@link PhaseTwoInstaller} to the given resource set unless it already has one or {@value ResourceOnlyCacheAdapter#PHASE_TWO_PROPERTY} is
+     * {@code false}.
+     * <p>
+     * Must be called before resources are added to the resource set, since a resource keeps the first cache adapter installed on it.
+     * </p>
+     *
+     * @param resourceSet
+     *          the resource set, must not be {@code null}
+     */
+    public static void addTo(final ResourceSet resourceSet) {
+      if (isPhaseTwoEnabled() && !isInstalled(resourceSet)) {
+        resourceSet.eAdapters().add(new PhaseTwoInstaller());
       }
+    }
+
+    /**
+     * Removes the {@link PhaseTwoInstaller} from the given resource set, if it has one. The resources in the resource set keep their cache adapter.
+     *
+     * @param resourceSet
+     *          the resource set, must not be {@code null}
+     */
+    public static void removeFrom(final ResourceSet resourceSet) {
+      resourceSet.eAdapters().removeIf(PhaseTwoInstaller.class::isInstance);
+    }
+
+    /**
+     * Returns whether the given resource set has a {@link PhaseTwoInstaller}.
+     *
+     * @param resourceSet
+     *          the resource set, must not be {@code null}
+     * @return whether the resource set has a {@link PhaseTwoInstaller}
+     */
+    public static boolean isInstalled(final ResourceSet resourceSet) {
+      return EcoreUtil.getExistingAdapter(resourceSet, PhaseTwoInstaller.class) != null;
+    }
+
+    @Override
+    public boolean isAdapterForType(final Object type) {
+      return type == PhaseTwoInstaller.class;
+    }
+
+    @Override
+    public void notifyChanged(final Notification notification) {
+      if (notification.getFeatureID(ResourceSet.class) != ResourceSet.RESOURCE_SET__RESOURCES
+          || BuildPhases.isIndexing((Notifier) notification.getNotifier()) || !isPhaseTwoEnabled()) {
+        return;
+      }
+      installOnAddedResources(notification);
     }
   }
 
