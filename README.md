@@ -57,6 +57,8 @@ You can find more detailed documentation and examples at [ddk.tools.avaloq.com](
 
 To generate the documentation of your Check catalogs in a Maven build, see [Generating Check catalog documentation](docs/check-doc-generation.md).
 
+To get the same line endings in generated code on every platform, also in the Eclipse IDE, see [Line endings of generated code](docs/generated-code-line-endings.md).
+
 # Installation
 
 * Take [Eclipse IDE for Java Developers](https://www.eclipse.org/downloads/packages/release/2022-12) (i.e. 2022-12)
