@@ -29,6 +29,7 @@ import org.eclipse.xtext.builder.IXtextBuilderParticipant;
 import org.eclipse.xtext.builder.impl.Messages;
 import org.eclipse.xtext.resource.IResourceDescription;
 import org.eclipse.xtext.resource.IResourceServiceProvider;
+import org.eclipse.xtext.service.OperationCanceledError;
 
 import com.avaloq.tools.ddk.xtext.resource.ResourceServiceProviderLocator;
 import com.avaloq.tools.ddk.xtext.util.BuilderParticipantSettings;
@@ -72,6 +73,9 @@ public class RegistryBuilderParticipant extends org.eclipse.xtext.builder.impl.R
     SubMonitor progress = SubMonitor.convert(monitor, 2);
     buildLanguageSpecificParticipants(buildContext, progress.newChild(1));
     buildOtherParticipants(buildContext, progress.newChild(1));
+    if (progress.isCanceled()) {
+      throw new OperationCanceledException();
+    }
   }
 
   /**
@@ -81,6 +85,8 @@ public class RegistryBuilderParticipant extends org.eclipse.xtext.builder.impl.R
    *          the {@link IBuildContext}, must not be {@code null}
    * @param monitor
    *          the {@link IProgressMonitor}, must not be {@code null}
+   * @throws OperationCanceledException
+   *           if the build is canceled
    */
   protected void buildLanguageSpecificParticipants(final IBuildContext buildContext, final IProgressMonitor monitor) {
     initParticipants();
@@ -139,6 +145,8 @@ public class RegistryBuilderParticipant extends org.eclipse.xtext.builder.impl.R
                 buildContext.needRebuild(buildContext.getBuiltProject());
               }
             }
+          } catch (OperationCanceledException | OperationCanceledError canceled) {
+            throw canceled;
             // CHECKSTYLE:CHECK-OFF IllegalCatchCheck we need to recover from any exception and continue the build
           } catch (Throwable throwable) {
             // CHECKSTYLE:CHECK-ON IllegalCatchCheck
@@ -179,6 +187,8 @@ public class RegistryBuilderParticipant extends org.eclipse.xtext.builder.impl.R
         if (initializeParticipant(participant)) {
           participant.build(buildContext, progress.newChild(1));
         }
+      } catch (OperationCanceledException | OperationCanceledError canceled) {
+        throw canceled;
         // CHECKSTYLE:CHECK-OFF IllegalCatchCheck we need to recover from any exception and continue the build
       } catch (Throwable throwable) {
         // CHECKSTYLE:CHECK-ON IllegalCatchCheck
