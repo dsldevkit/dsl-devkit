@@ -14,6 +14,7 @@ import java.io.IOException;
 import java.io.InputStream;
 
 import org.eclipse.core.resources.IFile;
+import org.eclipse.core.resources.IProject;
 import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.Status;
 import org.eclipse.emf.common.util.URI;
@@ -23,7 +24,6 @@ import org.eclipse.pde.internal.ua.core.toc.text.Toc;
 import org.eclipse.pde.internal.ua.core.toc.text.TocModel;
 import org.eclipse.pde.internal.ua.core.toc.text.TocTopic;
 import org.eclipse.xtext.builder.IXtextBuilderParticipant.IBuildContext;
-import org.eclipse.xtext.ui.resource.IStorage2UriMapper;
 
 import com.avaloq.tools.ddk.check.check.Category;
 import com.avaloq.tools.ddk.check.check.Check;
@@ -31,7 +31,6 @@ import com.avaloq.tools.ddk.check.generator.CheckGeneratorNaming;
 import com.avaloq.tools.ddk.check.ui.builder.util.CheckProjectHelper;
 import com.avaloq.tools.ddk.check.ui.builder.util.CheckTocExtensionHelper;
 import com.avaloq.tools.ddk.check.ui.internal.Activator;
-import com.avaloq.tools.ddk.xtext.ui.util.RuntimeProjectUtil;
 import com.google.inject.Inject;
 
 
@@ -45,10 +44,10 @@ public class CheckTocGenerator {
   private CheckProjectHelper projectHelper;
 
   @Inject
-  private IStorage2UriMapper mapper;
+  private CheckGeneratorNaming generatorNaming;
 
   @Inject
-  private CheckGeneratorNaming generatorNaming;
+  private CatalogProjectLookup projectLookup;
 
   private static final String TOC_LABEL = "Check Catalogs";
   private static final String ANCHOR_ID = "../com.avaloq.tools.ddk.check.runtime.ui/toc.xml#checkdocumentation";
@@ -63,10 +62,11 @@ public class CheckTocGenerator {
    *           a core exception if model could not be loaded.
    */
   public void removeTopicFromTocFile(final URI uri) throws CoreException {
-    String topicFieldReference = getFieldReference(uri);
-    if (RuntimeProjectUtil.getProject(uri, mapper) != null) {
-      TocModel model = loadTocModel(uri);
-      removeTopicFromTocFile(model, topicFieldReference);
+    IProject project = projectLookup.getProject(uri);
+    IFile file = project == null ? null : project.getFile(CheckTocExtensionHelper.TOC_FILE_NAME);
+    if (file != null && file.exists()) {
+      TocModel model = loadTocModel(file);
+      removeTopicFromTocFile(model, getFieldReference(uri));
       ModelSaver.saveIfChanged(model);
       model.dispose();
     }
@@ -116,7 +116,7 @@ public class CheckTocGenerator {
    *           a core exception if model could not be loaded
    */
   public void updateTocModel(final URI uri, final IBuildContext buildContext) throws CoreException {
-    TocModel model = loadTocModel(uri);
+    TocModel model = loadTocModel(projectHelper.getHelpFile(uri, CheckTocExtensionHelper.TOC_FILE_NAME));
     if (model.getToc().getFieldLabel() == null) {
       updateToc(model);
     }
@@ -219,14 +219,13 @@ public class CheckTocGenerator {
   /**
    * Loads toc model and sets toc.xml as underlying resource.
    *
-   * @param uri
-   *          the uri
+   * @param file
+   *          the toc.xml file
    * @return the toc model
    * @throws CoreException
    *           the core exception if model could not be loaded
    */
-  private TocModel loadTocModel(final URI uri) throws CoreException {
-    IFile file = projectHelper.getHelpFile(uri, CheckTocExtensionHelper.TOC_FILE_NAME);
+  private TocModel loadTocModel(final IFile file) throws CoreException {
     final TocModel model;
     try (InputStream contents = file.getContents()) {
       model = new TocModel(CoreUtility.getTextDocument(contents), false);

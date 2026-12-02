@@ -34,15 +34,16 @@ public class CheckEclipseGeneratorConfigProvider implements ICheckGeneratorConfi
   @Inject
   private CheckBuilderPreferenceAccess xbaseBuilderPreferenceAccess;
 
+  @Inject
+  private CatalogProjectLookup projectLookup;
+
   @Override
   public CheckGeneratorConfig get(final URI uri) {
     CheckGeneratorConfig result = new CheckGeneratorConfig();
     IProject project = null;
     if (uri != null) {
       Pair<IStorage, IProject> pair = Iterables.getFirst(storage2UriMapper.getStorages(uri), null);
-      if (pair != null) {
-        project = pair.getSecond();
-      }
+      project = pair == null ? projectLookup.getProject(uri) : pair.getSecond();
     }
     xbaseBuilderPreferenceAccess.loadBuilderPreferences(result, project);
     return result;
