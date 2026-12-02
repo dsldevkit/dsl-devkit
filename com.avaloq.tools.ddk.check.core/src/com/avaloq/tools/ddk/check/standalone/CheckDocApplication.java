@@ -198,10 +198,9 @@ public class CheckDocApplication implements IApplication {
   }
 
   /**
-   * Writes {@code content} to {@code target} with Unix ({@code \n}) line endings, regardless of the
-   * platform separator the {@link org.eclipse.xtend2.lib.StringConcatenation} default constructor picks
-   * up via {@code System.lineSeparator()}. This keeps headless output byte-identical to the in-IDE path
-   * (which emits LF through the Check runtime's line-separator binding) and to the committed snapshot on Windows.
+   * Writes {@code content} to {@code target} with Unix ({@code \n}) line endings, also where it contains line breaks
+   * taken over from a check catalog with Windows line endings. This keeps headless output byte-identical to the in-IDE
+   * path (which emits LF through the Check runtime's line-separator binding) and to the committed snapshot.
    *
    * @param target
    *          file to write
