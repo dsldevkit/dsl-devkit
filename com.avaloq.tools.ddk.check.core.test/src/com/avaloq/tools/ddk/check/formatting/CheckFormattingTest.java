@@ -29,6 +29,9 @@ import com.google.inject.Inject;
 @SuppressWarnings("nls")
 public class CheckFormattingTest {
 
+  /** The line separator of Java text blocks, on every platform. */
+  private static final String LF = "\n";
+
   @Inject
   private FormatterTestHelper formatterTestHelper;
 
@@ -99,6 +102,7 @@ public class CheckFormattingTest {
       // these preferences are usually picked up from the resource, but we are not using a resource here.
       MapBasedPreferenceValues prefs = new MapBasedPreferenceValues();
       prefs.put(FormatterPreferenceKeys.indentation, "  ");
+      prefs.put(FormatterPreferenceKeys.lineSeparator, LF);
       it.getRequest().setPreferences(prefs);
       it.setToBeFormatted(input);
       it.setExpectation(input);
@@ -186,6 +190,7 @@ public class CheckFormattingTest {
       // these preferences are usually picked up from the resource, but we are not using a resource here.
       MapBasedPreferenceValues prefs = new MapBasedPreferenceValues();
       prefs.put(FormatterPreferenceKeys.indentation, "  ");
+      prefs.put(FormatterPreferenceKeys.lineSeparator, LF);
       it.getRequest().setPreferences(prefs);
       it.setToBeFormatted(input);
       it.setExpectation(expected);
@@ -560,6 +565,7 @@ public class CheckFormattingTest {
       // these preferences are usually picked up from the resource, but we are not using a resource here.
       MapBasedPreferenceValues prefs = new MapBasedPreferenceValues();
       prefs.put(FormatterPreferenceKeys.indentation, "  ");
+      prefs.put(FormatterPreferenceKeys.lineSeparator, LF);
       it.getRequest().setPreferences(prefs);
       it.setToBeFormatted(input);
       it.setExpectation(expected);
