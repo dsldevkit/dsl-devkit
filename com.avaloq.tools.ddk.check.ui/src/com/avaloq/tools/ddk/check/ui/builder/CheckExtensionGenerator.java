@@ -87,6 +87,8 @@ class CheckExtensionGenerator {
   static final String PREFERENCE_PLUGIN_XML_FILENAME = "PluginXmlFilename";
   static final String STANDARD_PLUGIN_FILENAME = ICoreConstants.PLUGIN_FILENAME_DESCRIPTOR;
   static final String STANDARD_FRAGMENT_FILENAME = ICoreConstants.FRAGMENT_FILENAME_DESCRIPTOR;
+  private static final String LF = "\n";
+  private static final String CRLF = "\r\n";
 
   @Inject
   private CheckProjectHelper projectHelper;
@@ -472,7 +474,9 @@ class CheckExtensionGenerator {
 
     if (file.exists() && catalog.getGrammar() != null) {
       try (InputStream fileContents = file.getContents()) {
-        MergeableManifest2 manifest = new MergeableManifest2(fileContents, project.getName());
+        byte[] contents = fileContents.readAllBytes();
+        MergeableManifest2 manifest = new MergeableManifest2(new ByteArrayInputStream(contents), project.getName());
+        manifest.setLineDelimiter(lineDelimiter(contents));
         manifest.addRequiredBundles(new GrammarHelper(catalog.getGrammar()).getRequiredBundleSymbolicNames());
         if (manifest.isModified()) {
           ByteArrayOutputStream os = new ByteArrayOutputStream();
@@ -486,6 +490,22 @@ class CheckExtensionGenerator {
       }
     }
 
+  }
+
+  /**
+   * Returns the line delimiter of the first line of the given file contents, so that a merged file keeps its line endings.
+   *
+   * @param contents
+   *          the file contents
+   * @return {@code "\r\n"} if the first line ends with it, otherwise {@code "\n"}
+   */
+  private static String lineDelimiter(final byte[] contents) {
+    for (int i = 0; i < contents.length; i++) {
+      if (contents[i] == '\n') {
+        return i > 0 && contents[i - 1] == '\r' ? CRLF : LF;
+      }
+    }
+    return LF;
   }
 
   /**

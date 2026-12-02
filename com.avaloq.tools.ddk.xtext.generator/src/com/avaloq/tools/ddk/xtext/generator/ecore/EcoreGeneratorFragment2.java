@@ -15,9 +15,11 @@ import java.util.List;
 
 import org.eclipse.emf.ecore.resource.ResourceSet;
 import org.eclipse.xtext.xtext.generator.AbstractXtextGeneratorFragment;
+import org.eclipse.xtext.xtext.generator.CodeConfig;
 
 import com.avaloq.tools.ddk.xtext.generator.util.CustomClassAwareEcoreGenerator;
 import com.google.common.collect.Lists;
+import com.google.inject.Inject;
 
 
 /**
@@ -35,6 +37,9 @@ public class EcoreGeneratorFragment2 extends AbstractXtextGeneratorFragment {
   private Boolean generateCustomClasses;
 
   private ResourceSet resourceSet;
+
+  @Inject
+  private CodeConfig codeConfig;
 
   /**
    * Adds the suppress source path in order not to consider it when searching for *ImplCustom classes and hence not to report a warning if this path is
@@ -73,7 +78,20 @@ public class EcoreGeneratorFragment2 extends AbstractXtextGeneratorFragment {
 
   @Override
   public void generate() {
+    CustomClassAwareEcoreGenerator ecoreGenerator = createEcoreGenerator();
+    ecoreGenerator.preInvoke();
+    ecoreGenerator.invoke(null);
+    ecoreGenerator.postInvoke();
+  }
+
+  /**
+   * Creates the EMF generator, configured like this fragment and with the workflow's line delimiter.
+   *
+   * @return the configured generator, never {@code null}
+   */
+  CustomClassAwareEcoreGenerator createEcoreGenerator() {
     CustomClassAwareEcoreGenerator ecoreGenerator = new CustomClassAwareEcoreGenerator();
+    ecoreGenerator.setLineDelimiter(codeConfig.getLineDelimiter());
     if (this.generateCustomClasses != null) {
       ecoreGenerator.setGenerateCustomClasses(this.generateCustomClasses);
     }
@@ -91,8 +109,6 @@ public class EcoreGeneratorFragment2 extends AbstractXtextGeneratorFragment {
     }
     ecoreGenerator.setResourceSet(this.resourceSet);
     ecoreGenerator.setGenModel(this.genModel);
-    ecoreGenerator.preInvoke();
-    ecoreGenerator.invoke(null);
-    ecoreGenerator.postInvoke();
+    return ecoreGenerator;
   }
 }

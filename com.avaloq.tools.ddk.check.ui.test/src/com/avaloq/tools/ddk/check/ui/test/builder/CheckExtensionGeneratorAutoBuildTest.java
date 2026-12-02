@@ -16,9 +16,14 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.List;
+import java.util.jar.Manifest;
+import java.util.stream.Collectors;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.BooleanSupplier;
@@ -84,6 +89,9 @@ public class CheckExtensionGeneratorAutoBuildTest extends AbstractCheckTestCase 
   private static final String LF = "\n";
   private static final String BYTE_ORDER_MARK = "\uFEFF";
   private static final String CRLF = "\r\n";
+  private static final String REQUIRE_BUNDLE = "Require-Bundle";
+  /** A bundle the Check grammar requires, through its Ecore import. */
+  private static final String ECORE_BUNDLE = "org.eclipse.emf.ecore";
   private static final String UNSAVED = "<!-- not saved -->";
   private static final String HAND_WRITTEN = """
          <!-- written by hand -->
@@ -253,6 +261,31 @@ public class CheckExtensionGeneratorAutoBuildTest extends AbstractCheckTestCase 
       assertFalse(after.replace(CRLF, "").contains(LF), "plugin.xml has Windows line endings only:\n" + after);
     } finally {
       setContents(pluginXml(), getContents(pluginXml()).replace(CRLF, LF)); // the tests share the project
+      waitForAutoBuild();
+    }
+  }
+
+  /**
+   * A {@code MANIFEST.MF} with Windows line endings keeps them when the build adds the bundles a catalog requires.
+   */
+  @Test
+  public void testManifestWindowsLineEndings() throws Exception {
+    prepareProject("WindowsManifestExisting");
+    String original = getContents(manifest());
+    assertTrue(requiredBundles(original).contains(ECORE_BUNDLE), "precondition: the project requires the bundle:\n" + original);
+    setContents(manifest(), withoutRequiredBundle(original, ECORE_BUNDLE));
+    assertTrue(waitForAutoBuild(), "precondition: auto-build settles after the manifest changed");
+    autoBuilds.set(0);
+
+    try {
+      writeCatalogs(List.of("WindowsManifestOne"), true);
+
+      assertAutoBuildSettles();
+      String after = getContents(manifest());
+      assertTrue(requiredBundles(after).contains(ECORE_BUNDLE), "the build adds the bundle back to the manifest:\n" + after);
+      assertFalse(after.replace(CRLF, "").contains(LF), "MANIFEST.MF has Windows line endings only:\n" + after);
+    } finally {
+      setContents(manifest(), original); // the tests share the project
       waitForAutoBuild();
     }
   }
@@ -552,6 +585,40 @@ public class CheckExtensionGeneratorAutoBuildTest extends AbstractCheckTestCase 
 
   private static IFile pluginXml() {
     return project().getFile(PLUGIN_XML);
+  }
+
+  private static IFile manifest() {
+    return project().getFile("META-INF/MANIFEST.MF");
+  }
+
+  /**
+   * Returns the symbolic names of the bundles the given manifest requires.
+   *
+   * @param manifest
+   *          the manifest text
+   * @return the required bundles, without attributes
+   */
+  private static List<String> requiredBundles(final String manifest) throws IOException {
+    String value = new Manifest(new ByteArrayInputStream(manifest.getBytes(StandardCharsets.UTF_8))).getMainAttributes().getValue(REQUIRE_BUNDLE);
+    return value == null ? List.of() : Arrays.stream(value.split(",")).map(bundle -> bundle.split(";")[0].trim()).toList();
+  }
+
+  /**
+   * Removes a required bundle from the given manifest and writes it with Windows line endings, as {@link Manifest} always does.
+   *
+   * @param manifest
+   *          the manifest text
+   * @param bundle
+   *          the symbolic name of the bundle to remove
+   * @return the manifest text without the bundle
+   */
+  private static String withoutRequiredBundle(final String manifest, final String bundle) throws IOException {
+    Manifest parsed = new Manifest(new ByteArrayInputStream(manifest.getBytes(StandardCharsets.UTF_8)));
+    String value = parsed.getMainAttributes().getValue(REQUIRE_BUNDLE);
+    parsed.getMainAttributes().putValue(REQUIRE_BUNDLE, Arrays.stream(value.split(",")).filter(entry -> !entry.split(";")[0].trim().equals(bundle)).collect(Collectors.joining(",")));
+    ByteArrayOutputStream out = new ByteArrayOutputStream();
+    parsed.write(out);
+    return out.toString(StandardCharsets.UTF_8);
   }
 
   private static int count(final String text, final String part) {
