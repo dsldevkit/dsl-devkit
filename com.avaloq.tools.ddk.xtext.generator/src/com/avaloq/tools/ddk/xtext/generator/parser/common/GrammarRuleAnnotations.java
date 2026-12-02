@@ -460,7 +460,7 @@ public class GrammarRuleAnnotations {
   }
 
   public Set<Grammar> allInheritedGrammars(final Grammar grammar) {
-    Set<Grammar> result = Sets.newHashSet();
+    Set<Grammar> result = Sets.newLinkedHashSet();
     for (final AbstractRule rule : GrammarUtil.allParserRules(grammar)) {
       Grammar ruleGrammar = GrammarUtil.getGrammar(rule);
       if (!ruleGrammar.equals(grammar) && isSemanticPredicate(rule)) {
