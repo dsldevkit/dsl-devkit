@@ -30,6 +30,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicReference;
@@ -79,6 +80,7 @@ public class ParallelResourceLoaderTest {
   private static final int[] QUEUE_SIZES = {-1, 0};
   private static final String OTHER_OPTION = "other.option";
   private static final String LATE_OPTION = "late.option";
+  private static final String NO_LOAD_AFTER_CANCEL = "no load may start after cancel";
   /** The executors of the load operations created by {@link #load}, to wait until their loads end. */
   private static final Map<LoadOperation, ExecutorService> EXECUTORS = Maps.newConcurrentMap();
 
@@ -240,8 +242,95 @@ public class ParallelResourceLoaderTest {
 
       assertEquals(Set.copyOf(uris.subList(5, 10)), Set.copyOf(operation.cancel()), "cancel must return the resources not loaded");
       Uninterruptibles.sleepUninterruptibly(SETTLE_MILLIS, TimeUnit.MILLISECONDS);
-      assertEquals(5, loaded.size(), "no load may start after cancel");
+      assertEquals(5, loaded.size(), NO_LOAD_AFTER_CANCEL);
     } finally {
+      operation.cancel();
+    }
+  }
+
+  @Test
+  public void onlyTheLoadsWithinTheWindowAreSubmitted() throws InterruptedException {
+    List<URI> uris = uris(5);
+    CountDownLatch firstStarted = new CountDownLatch(1);
+    CountDownLatch firstReleased = new CountDownLatch(1);
+    // one thread and a synchronous hand-off: two positions after the results handed out
+    LoadOperation operation = load(uris, 0, 1, GENEROUS_TIMEOUT_MILLIS, uri -> {
+      if (uris.get(0).equals(uri)) {
+        firstStarted.countDown();
+        Uninterruptibles.awaitUninterruptibly(firstReleased);
+      }
+      return new ResourceImpl(uri);
+    });
+    ThreadPoolExecutor executor = (ThreadPoolExecutor) EXECUTORS.get(operation);
+    try {
+      assertAwaited(firstStarted);
+      assertEquals(1, executor.getQueue().size(), "only the window must be submitted, so that no thread waits for its turn");
+      assertFalse(executor.isShutdown(), "the executor must take the loads submitted as results are handed out");
+
+      firstReleased.countDown();
+      List<URI> handedOut = new ArrayList<>();
+      while (operation.hasNext()) {
+        handedOut.add(operation.next().getResource().getURI());
+      }
+      assertEquals(uris, handedOut);
+      assertTrue(executor.awaitTermination(GENEROUS_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS), "the executor must be shut down once the last load is submitted");
+    } finally {
+      firstReleased.countDown();
+      operation.cancel();
+    }
+  }
+
+  @Test
+  public void loadsStayWithinTheWindowThroughoutTheOperation() {
+    List<URI> uris = uris(40);
+    Set<URI> taken = ConcurrentHashMap.newKeySet();
+    List<String> violations = Collections.synchronizedList(new ArrayList<>());
+    // two threads and a synchronous hand-off: four positions after the results handed out
+    int window = 4;
+    LoadOperation operation = load(uris, 0, 2, GENEROUS_TIMEOUT_MILLIS, uri -> {
+      int index = uris.indexOf(uri);
+      int handedOut = taken.size();
+      // the next() in progress may already have moved the window, before the test counts its result
+      if (index >= handedOut + 1 + window) {
+        violations.add(index + " started after " + handedOut + " results");
+      }
+      // the threads finish out of workload order
+      Uninterruptibles.sleepUninterruptibly(index % 3, TimeUnit.MILLISECONDS);
+      return new ResourceImpl(uri);
+    });
+    try {
+      while (operation.hasNext()) {
+        taken.add(operation.next().getResource().getURI());
+      }
+      assertEquals(Set.copyOf(uris), taken, "every resource must be handed out once");
+      assertEquals(List.of(), violations, "no load may start beyond the window");
+    } finally {
+      operation.cancel();
+    }
+  }
+
+  @Test
+  public void cancelReturnsExactlyTheLoadsNotStarted() throws InterruptedException {
+    List<URI> uris = uris(5);
+    Set<URI> loaded = ConcurrentHashMap.newKeySet();
+    CountDownLatch firstStarted = new CountDownLatch(1);
+    CountDownLatch firstReleased = new CountDownLatch(1);
+    // one thread and a synchronous hand-off: the second load is queued in the executor, the others are not submitted yet
+    LoadOperation operation = load(uris, 0, 1, GENEROUS_TIMEOUT_MILLIS, uri -> {
+      loaded.add(uri);
+      firstStarted.countDown();
+      Uninterruptibles.awaitUninterruptibly(firstReleased);
+      return new ResourceImpl(uri);
+    });
+    ExecutorService executor = EXECUTORS.get(operation);
+    try {
+      assertAwaited(firstStarted);
+      assertEquals(uris.subList(1, 5), List.copyOf(operation.cancel()), "cancel must return the queued and the unsubmitted loads, in workload order");
+      firstReleased.countDown();
+      assertTrue(executor.awaitTermination(GENEROUS_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS));
+      assertEquals(Set.of(uris.get(0)), loaded, NO_LOAD_AFTER_CANCEL);
+    } finally {
+      firstReleased.countDown();
       operation.cancel();
     }
   }
