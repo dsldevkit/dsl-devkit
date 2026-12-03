@@ -198,9 +198,10 @@ public class CheckDocApplication implements IApplication {
   }
 
   /**
-   * Writes {@code content} to {@code target} with Unix ({@code \n}) line endings, also where it contains line breaks
-   * taken over from a check catalog with Windows line endings. This keeps headless output byte-identical to the in-IDE
-   * path (which emits LF through the Check runtime's line-separator binding) and to the committed snapshot.
+   * Writes {@code content} to {@code target} with Unix ({@code \n}) line endings. The generators already emit LF, as their
+   * {@code StringConcatenation(LF)} replaces every appended line break; normalizing here keeps that guarantee independent
+   * of how the content was built. This keeps headless output byte-identical to the in-IDE path (which emits LF through
+   * the Check runtime's line-separator binding) and to the committed snapshot.
    *
    * @param target
    *          file to write
