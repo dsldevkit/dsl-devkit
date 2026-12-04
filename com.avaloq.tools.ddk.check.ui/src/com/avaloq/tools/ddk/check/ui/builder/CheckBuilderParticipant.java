@@ -71,12 +71,12 @@ public class CheckBuilderParticipant extends ConditionalBuilderParticipant {
       return;
     }
     this.progressMonitor = monitor;
-    super.build(context, monitor);
-    for (Delta delta : context.getDeltas()) {
+    for (Delta delta : context.getDeltas()) { // before the changed catalogs, as a moved catalog is both deleted and added
       if (delta.getNew() == null) { // means that a catalog has been deleted
         handleDeletion(delta, context);
       }
     }
+    super.build(context, monitor);
   }
 
   @Override
@@ -146,7 +146,7 @@ public class CheckBuilderParticipant extends ConditionalBuilderParticipant {
   }
 
   /**
-   * Removes corresponding entries from plugin.xml.
+   * Removes the entries of a deleted catalog from the plug-in file and the help files.
    *
    * @param delta
    *          delta of deleted resource

@@ -22,6 +22,8 @@ import java.util.Locale;
 import javax.xml.parsers.ParserConfigurationException;
 import javax.xml.parsers.SAXParserFactory;
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import org.eclipse.core.resources.IFile;
 import org.eclipse.core.resources.IProject;
 import org.eclipse.core.runtime.CoreException;
@@ -84,6 +86,8 @@ import com.google.inject.Inject;
 @SuppressWarnings({"restriction", "nls"})
 class CheckExtensionGenerator {
   // CHECKSTYLE:ON
+  private static final Logger LOGGER = LogManager.getLogger(CheckExtensionGenerator.class);
+
   static final String PREFERENCE_PLUGIN_XML_FILENAME = "PluginXmlFilename";
   static final String STANDARD_PLUGIN_FILENAME = ICoreConstants.PLUGIN_FILENAME_DESCRIPTOR;
   static final String STANDARD_FRAGMENT_FILENAME = ICoreConstants.FRAGMENT_FILENAME_DESCRIPTOR;
@@ -95,6 +99,9 @@ class CheckExtensionGenerator {
 
   @Inject
   private CheckExtensionHelperManager manager;
+
+  @Inject
+  private CatalogProjectLookup projectLookup;
 
   @Inject
   private IStorage2UriMapper mapper;
@@ -551,6 +558,8 @@ class CheckExtensionGenerator {
       for (IEObjectDescription obj : catalogs) {
         removeExtensions(file, obj, monitor);
       }
+    } else if (LOGGER.isDebugEnabled()) {
+      LOGGER.debug("No plug-in file to remove the extensions of {} from", delta.getUri()); //$NON-NLS-1$
     }
   }
 
@@ -562,7 +571,7 @@ class CheckExtensionGenerator {
    * @return the plugin.xml file or {@code null}
    */
   protected IFile getPluginFile(final URI catalogUri) {
-    final IProject project = RuntimeProjectUtil.getProject(catalogUri, mapper);
+    final IProject project = projectLookup.getProject(catalogUri);
     if (project == null) {
       return null;
     }

@@ -22,6 +22,7 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.jar.Manifest;
 import java.util.stream.Collectors;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -32,6 +33,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import org.eclipse.core.resources.IFile;
+import org.eclipse.core.resources.IFolder;
 import org.eclipse.core.resources.IProject;
 import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.CoreException;
@@ -109,6 +111,8 @@ public class CheckExtensionGeneratorAutoBuildTest extends AbstractCheckTestCase 
         }
       """;
   private static final String FOR_GRAMMAR = "\nfor grammar com.avaloq.tools.ddk.check.Check";
+  private static final String PACKAGE = "autobuild";
+  private static final String MOVED_PACKAGE = "autobuildmoved";
   private static final String CATALOG = """
       package autobuild
 
@@ -432,6 +436,77 @@ public class CheckExtensionGeneratorAutoBuildTest extends AbstractCheckTestCase 
   }
 
   /**
+   * A deleted catalog loses its extensions, its help topic and its help contexts, and the other catalogs keep theirs.
+   */
+  @Test
+  public void testDeleteCatalog() throws Exception {
+    String kept = "DeleteExisting";
+    prepareProject(kept);
+    String deleted = "DeleteOne";
+    addCatalog(deleted);
+
+    project().getFile(catalogPath(deleted)).delete(true, new NullProgressMonitor());
+
+    assertAutoBuildSettles();
+    assertHasExtensions(kept);
+    assertHasHelp(kept);
+    String pluginXml = getContents(pluginXml());
+    assertFalse(pluginXml.contains(catalogReference(deleted)), "plugin.xml has no extension of the deleted catalog:\n" + pluginXml);
+    String toc = getContents(toc());
+    assertFalse(toc.contains(helpPage(deleted)), "toc.xml has no topic of the deleted catalog:\n" + toc);
+    String contexts = getContents(contexts());
+    assertFalse(contexts.contains(contextId(deleted)), "contexts.xml has no context of the deleted catalog:\n" + contexts);
+  }
+
+  /**
+   * A catalog moved to another package has the extensions of its new place only, and keeps its help topic and its help contexts.
+   */
+  @Test
+  public void testMoveCatalog() throws Exception {
+    prepareProject("MoveExisting");
+    String moved = "MoveOne";
+    addCatalog(moved);
+
+    ResourcesPlugin.getWorkspace().run(monitor -> {
+      IFolder folder = project().getFolder("src/" + MOVED_PACKAGE);
+      if (!folder.exists()) {
+        folder.create(true, true, monitor);
+      }
+      String source = catalogSource(moved, true).replace("package " + PACKAGE, "package " + MOVED_PACKAGE);
+      folder.getFile(moved + ".check").create(new ByteArrayInputStream(source.getBytes(StandardCharsets.UTF_8)), true, monitor);
+      project().getFile(catalogPath(moved)).delete(true, monitor);
+    }, new NullProgressMonitor());
+
+    assertAutoBuildSettles();
+    String pluginXml = getContents(pluginXml());
+    assertTrue(pluginXml.contains(validatorId(MOVED_PACKAGE, moved)), "plugin.xml has the validator extension of the catalog's new place:\n" + pluginXml);
+    assertFalse(pluginXml.contains(validatorId(PACKAGE, moved)), "plugin.xml has no validator extension of the catalog's old place:\n" + pluginXml);
+    assertHasHelp(moved);
+  }
+
+  /**
+   * Deleting a catalog does not create the help files when the project has none.
+   */
+  @Test
+  public void testDeleteCatalogWithoutHelpFiles() throws Exception {
+    prepareProject("NoHelpExisting");
+    String deleted = "NoHelpOne";
+    addCatalog(deleted);
+
+    ResourcesPlugin.getWorkspace().run(monitor -> {
+      toc().delete(true, monitor);
+      contexts().delete(true, monitor);
+      project().getFile(catalogPath(deleted)).delete(true, monitor);
+    }, new NullProgressMonitor());
+
+    assertAutoBuildSettles();
+    String pluginXml = getContents(pluginXml());
+    assertFalse(pluginXml.contains(catalogReference(deleted)), "plugin.xml has no extension of the deleted catalog:\n" + pluginXml);
+    assertFalse(toc().exists(), "toc.xml is not created");
+    assertFalse(contexts().exists(), "contexts.xml is not created");
+  }
+
+  /**
    * Builds a first catalog, so that the project is set up for Check and has built state, and starts counting the runs of the auto-build job.
    *
    * @param catalog
@@ -466,6 +541,27 @@ public class CheckExtensionGeneratorAutoBuildTest extends AbstractCheckTestCase 
         }
       }
     }, new NullProgressMonitor());
+  }
+
+  /**
+   * Adds a catalog, waits until it is built and starts counting the runs of the auto-build job again.
+   *
+   * @param catalog
+   *          the name of the catalog
+   */
+  private void addCatalog(final String catalog) throws Exception {
+    writeCatalogs(List.of(catalog), true);
+    assertTrue(waitForAutoBuild(), "precondition: auto-build settles after the catalog was added");
+    assertHasExtensions(catalog);
+    assertHasHelp(catalog);
+    autoBuilds.set(0);
+  }
+
+  private void assertHasHelp(final String catalog) throws Exception {
+    String toc = getContents(toc());
+    assertTrue(toc.contains(helpPage(catalog)), "toc.xml has the topic of " + catalog + ":\n" + toc);
+    String contexts = getContents(contexts());
+    assertTrue(contexts.contains(contextId(catalog)), "contexts.xml has the contexts of " + catalog + ":\n" + contexts);
   }
 
   private void setContents(final IFile file, final String contents) throws Exception {
@@ -572,7 +668,7 @@ public class CheckExtensionGeneratorAutoBuildTest extends AbstractCheckTestCase 
   }
 
   private static String catalogPath(final String catalog) {
-    return "src/autobuild/" + catalog + ".check";
+    return "src/" + PACKAGE + "/" + catalog + ".check";
   }
 
   private static String catalogSource(final String catalog, final boolean withGrammar) {
@@ -619,6 +715,26 @@ public class CheckExtensionGeneratorAutoBuildTest extends AbstractCheckTestCase 
     ByteArrayOutputStream out = new ByteArrayOutputStream();
     parsed.write(out);
     return out.toString(StandardCharsets.UTF_8);
+  }
+
+  private static IFile toc() {
+    return project().getFile("docs/toc.xml");
+  }
+
+  private static IFile contexts() {
+    return project().getFile("docs/contexts.xml");
+  }
+
+  private static String helpPage(final String catalog) {
+    return "\"docs/content/" + catalog + ".html\"";
+  }
+
+  private static String contextId(final String catalog) {
+    return "\"" + catalog.toLowerCase(Locale.ENGLISH) + "_";
+  }
+
+  private static String validatorId(final String packageName, final String catalog) {
+    return "\"" + packageName + "." + catalog.toLowerCase(Locale.ENGLISH) + ".validator\"";
   }
 
   private static int count(final String text, final String part) {
