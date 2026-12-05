@@ -51,6 +51,16 @@
                 </configuration>
               </execution>
               <execution>
+                <id>GenerateFormatterTestLanguage</id>
+                <phase>process-classes</phase>
+                <goals>
+                  <goal>exec</goal>
+                </goals>
+                <configuration>
+                  <commandlineArgs>${mwe2.launcher} src/com/avaloq/tools/ddk/workflow/GenerateFormatterTestLanguage.mwe2</commandlineArgs>
+                </configuration>
+              </execution>
+              <execution>
                 <id>GenerateScope</id>
                 <phase>process-classes</phase>
                 <goals>
