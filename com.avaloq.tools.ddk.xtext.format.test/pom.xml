@@ -11,4 +11,9 @@
   <artifactId>com.avaloq.tools.ddk.xtext.format.test</artifactId>
   <packaging>eclipse-test-plugin</packaging>
 
+  <properties>
+    <tycho.surefire.useUIHarness>true</tycho.surefire.useUIHarness>
+    <test.reactorConcurrencyLevel>1</test.reactorConcurrencyLevel>
+  </properties>
+
 </project>
