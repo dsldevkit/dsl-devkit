@@ -205,7 +205,7 @@ jobs:
               # Not standalone: chains the others, their shared module, needs targetDir and modelPath.
               Ddk.mwe2|CommonXbase.mwe2|TestLanguageGeneratorMWE.mwe2) continue ;;
               # Output not yet in sync: #1671.
-              GenerateCheck.mwe2|GenerateCheckCfg.mwe2|GenerateHelloWorld.mwe2) continue ;;
+              GenerateCheck.mwe2|GenerateCheckCfg.mwe2) continue ;;
               # Output not yet in sync: #1672.
               GenerateTestLanguage.mwe2) continue ;;
             esac
