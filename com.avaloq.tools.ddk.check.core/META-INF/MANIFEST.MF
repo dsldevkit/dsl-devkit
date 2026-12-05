@@ -2,7 +2,7 @@ Manifest-Version: 1.0
 Bundle-ManifestVersion: 2
 Bundle-Name: com.avaloq.tools.ddk.check.core
 Bundle-SymbolicName: com.avaloq.tools.ddk.check.core;singleton:=true
-Bundle-Version: 17.4.2.qualifier
+Bundle-Version: 17.4.3.qualifier
 Bundle-Vendor: Avaloq Group AG
 Bundle-RequiredExecutionEnvironment: JavaSE-21
 Bundle-ActivationPolicy: lazy
@@ -45,6 +45,7 @@ Export-Package: com.avaloq.tools.ddk.check,
  com.avaloq.tools.ddk.check.parser.antlr.internal,
  com.avaloq.tools.ddk.check.resource,
  com.avaloq.tools.ddk.check.scoping,
+ com.avaloq.tools.ddk.check.scoping.internal;x-friends:="com.avaloq.tools.ddk.check.core.test",
  com.avaloq.tools.ddk.check.serializer,
  com.avaloq.tools.ddk.check.services,
  com.avaloq.tools.ddk.check.standalone,

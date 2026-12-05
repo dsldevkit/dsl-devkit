@@ -24,7 +24,6 @@ import org.eclipse.xtext.scoping.IScopeProvider;
 import org.eclipse.xtext.xbase.compiler.XbaseCompiler;
 import org.eclipse.xtext.xbase.imports.RewritableImportSection;
 import org.eclipse.xtext.xbase.jvmmodel.IJvmModelInferrer;
-import org.eclipse.xtext.xbase.scoping.XImportSectionNamespaceScopeProvider;
 import org.eclipse.xtext.xbase.typesystem.computation.ITypeComputer;
 import org.eclipse.xtext.xbase.util.XExpressionHelper;
 
@@ -41,6 +40,7 @@ import com.avaloq.tools.ddk.check.resource.CheckResourceDescriptionStrategy;
 import com.avaloq.tools.ddk.check.scoping.CheckLinkingService;
 import com.avaloq.tools.ddk.check.scoping.CheckScopeProvider;
 import com.avaloq.tools.ddk.check.scoping.ExtensionPointAwareScopeProvider;
+import com.avaloq.tools.ddk.check.scoping.internal.CachingImportSectionNamespaceScopeProvider;
 import com.avaloq.tools.ddk.check.typing.CheckExpressionHelper;
 import com.avaloq.tools.ddk.check.typing.CheckTypeComputer;
 import com.avaloq.tools.ddk.xtext.formatting.LfLineSeparatorInformation;
@@ -113,7 +113,7 @@ public class CheckRuntimeModule extends com.avaloq.tools.ddk.check.AbstractCheck
 
   @Override
   public void configureIScopeProviderDelegate(final com.google.inject.Binder binder) {
-    binder.bind(IScopeProvider.class).annotatedWith(Names.named(org.eclipse.xtext.scoping.impl.AbstractDeclarativeScopeProvider.NAMED_DELEGATE)).to(XImportSectionNamespaceScopeProvider.class);
+    binder.bind(IScopeProvider.class).annotatedWith(Names.named(org.eclipse.xtext.scoping.impl.AbstractDeclarativeScopeProvider.NAMED_DELEGATE)).to(CachingImportSectionNamespaceScopeProvider.class);
   }
 
   /**
