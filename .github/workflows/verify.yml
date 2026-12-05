@@ -204,8 +204,6 @@ jobs:
             case ${wf##*/} in
               # Not standalone: chains the others, their shared module, needs targetDir and modelPath.
               Ddk.mwe2|CommonXbase.mwe2|TestLanguageGeneratorMWE.mwe2) continue ;;
-              # Output not yet in sync: #1672.
-              GenerateTestLanguage.mwe2) continue ;;
             esac
             grep -q -F " ${wf#*/}</commandlineArgs>" "${wf%%/*}/pom.xml" \
               || { echo "::error::No regenerate execution in ${wf%%/*}/pom.xml runs $wf"; exit 1; }
