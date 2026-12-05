@@ -2,7 +2,7 @@ Manifest-Version: 1.0
 Bundle-ManifestVersion: 2
 Bundle-Name: com.avaloq.tools.ddk.check.core
 Bundle-SymbolicName: com.avaloq.tools.ddk.check.core;singleton:=true
-Bundle-Version: 17.4.2.qualifier
+Bundle-Version: 17.4.3.qualifier
 Bundle-Vendor: Avaloq Group AG
 Bundle-RequiredExecutionEnvironment: JavaSE-21
 Bundle-ActivationPolicy: lazy
@@ -52,5 +52,6 @@ Export-Package: com.avaloq.tools.ddk.check,
  com.avaloq.tools.ddk.check.util,
  com.avaloq.tools.ddk.check.validation
 Import-Package: org.eclipse.jdt.internal.ui.text,
- org.apache.logging.log4j
+ org.apache.logging.log4j,
+ org.apache.log4j
 Automatic-Module-Name: com.avaloq.tools.ddk.check.core
