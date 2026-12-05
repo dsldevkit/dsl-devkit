@@ -156,6 +156,8 @@ git status
 ```
 The `generated-sources` job in `verify.yml` runs this and fails if the result differs from the committed files. It also fails if a tracked workflow has no execution, unless the job lists it as not standalone or as not yet in sync; add to the latter only with an issue that removes the entry again.
 
+In Eclipse, `com.avaloq.tools.ddk.workflow/Ddk.mwe2.launch` runs the nine workflows of that bundle; run any other workflow that the `generated-sources` job checks with Run As > MWE2 Workflow. A workflow the job lists as not yet in sync can overwrite committed files. The patched ANTLR generator is on the build path of every project that owns a workflow, so no launch needs its own classpath.
+
 ### Bumping Versions
 CI fails with "Only qualifier changed" when a published bundle or feature differs from the last release (`p2/releases/latest`) but keeps its version.
 1. Changing a published bundle (one included in the features, incl. `test.core`, `test.ui`, `xtext.test.core`): its version on `master` must reflect the strongest change since the last release, so it is bumped at most once per level between releases, not once per PR.
