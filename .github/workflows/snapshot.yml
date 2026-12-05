@@ -39,10 +39,32 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
+      - name: Restore Maven distribution
+        # Separate from the dependency cache, as in setup-java's cache: maven; the verify.yml jobs restore this key.
+        id: maven-dist
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ~/.m2/wrapper/dists
+          key: ${{ runner.os }}-maven-wrapper-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
+
       - name: Log tool versions
+        env:
+          # Logs the HTTP exchange of the Maven download.
+          MVNW_VERBOSE: 'true'
         run: |
           java --version
           ./mvnw --version
+
+      - name: Diagnose a failed Maven download
+        if: failure()
+        run: bash .github/scripts/diagnose-maven-download.sh
+
+      - name: Save Maven distribution
+        if: steps.maven-dist.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ~/.m2/wrapper/dists
+          key: ${{ steps.maven-dist.outputs.cache-primary-key }}
 
       - name: Cache Maven dependencies
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0

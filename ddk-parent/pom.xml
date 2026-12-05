@@ -136,6 +136,7 @@
     <module>../com.avaloq.tools.ddk.sample.helloworld.ui.test</module>
     <module>../com.avaloq.tools.ddk.typesystem</module>
     <module>../com.avaloq.tools.ddk.typesystem.test</module>
+    <module>../com.avaloq.tools.ddk.workflow</module>
   </modules>
 
   <distributionManagement>
@@ -243,6 +244,7 @@
           <!-- not packaged, so they must not change the qualifier -->
           <jgit.ignore>
             .project
+            *.launch
             **/.settings/.gitignore
           </jgit.ignore>
           <format>'v'yyyyMMdd-HHmm</format>
