@@ -204,8 +204,6 @@ jobs:
             case ${wf##*/} in
               # Not standalone: chains the others, their shared module, needs targetDir and modelPath.
               Ddk.mwe2|CommonXbase.mwe2|TestLanguageGeneratorMWE.mwe2) continue ;;
-              # Output not yet in sync: #1671.
-              GenerateExport.mwe2|GenerateFormat.mwe2|GenerateFormatterTestLanguage.mwe2|GenerateCheck.mwe2|GenerateCheckCfg.mwe2|GenerateHelloWorld.mwe2) continue ;;
               # Output not yet in sync: #1672.
               GenerateTestLanguage.mwe2) continue ;;
             esac

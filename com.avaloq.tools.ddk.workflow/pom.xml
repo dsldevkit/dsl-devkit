@@ -21,6 +21,36 @@
             <artifactId>exec-maven-plugin</artifactId>
             <executions>
               <execution>
+                <id>GenerateCheck</id>
+                <phase>process-classes</phase>
+                <goals>
+                  <goal>exec</goal>
+                </goals>
+                <configuration>
+                  <commandlineArgs>${mwe2.launcher} src/com/avaloq/tools/ddk/workflow/GenerateCheck.mwe2</commandlineArgs>
+                </configuration>
+              </execution>
+              <execution>
+                <id>GenerateCheckCfg</id>
+                <phase>process-classes</phase>
+                <goals>
+                  <goal>exec</goal>
+                </goals>
+                <configuration>
+                  <commandlineArgs>${mwe2.launcher} src/com/avaloq/tools/ddk/workflow/GenerateCheckCfg.mwe2</commandlineArgs>
+                </configuration>
+              </execution>
+              <execution>
+                <id>GenerateExport</id>
+                <phase>process-classes</phase>
+                <goals>
+                  <goal>exec</goal>
+                </goals>
+                <configuration>
+                  <commandlineArgs>${mwe2.launcher} src/com/avaloq/tools/ddk/workflow/GenerateExport.mwe2</commandlineArgs>
+                </configuration>
+              </execution>
+              <execution>
                 <id>GenerateExpression</id>
                 <phase>process-classes</phase>
                 <goals>
@@ -28,6 +58,26 @@
                 </goals>
                 <configuration>
                   <commandlineArgs>${mwe2.launcher} src/com/avaloq/tools/ddk/workflow/GenerateExpression.mwe2</commandlineArgs>
+                </configuration>
+              </execution>
+              <execution>
+                <id>GenerateFormat</id>
+                <phase>process-classes</phase>
+                <goals>
+                  <goal>exec</goal>
+                </goals>
+                <configuration>
+                  <commandlineArgs>${mwe2.launcher} src/com/avaloq/tools/ddk/workflow/GenerateFormat.mwe2</commandlineArgs>
+                </configuration>
+              </execution>
+              <execution>
+                <id>GenerateFormatterTestLanguage</id>
+                <phase>process-classes</phase>
+                <goals>
+                  <goal>exec</goal>
+                </goals>
+                <configuration>
+                  <commandlineArgs>${mwe2.launcher} src/com/avaloq/tools/ddk/workflow/GenerateFormatterTestLanguage.mwe2</commandlineArgs>
                 </configuration>
               </execution>
               <execution>
