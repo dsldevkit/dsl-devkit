@@ -27,9 +27,21 @@ jobs:
       - name: Drop cached p2 metadata for the DDK update site
         # As in maven-verify: Tycho never revalidates the cached entries of these moving sites.
         run: rm -rf ~/.m2/repository/.cache/tycho/https/dsldevkit.github.io ~/.m2/repository/.cache/tycho/https/ddk.tools.avaloq.com
+      - name: Restore Maven distribution
+        # Restore-only, as in maven-verify: path and key must mirror snapshot.yml.
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ~/.m2/wrapper/dists
+          key: ${{ runner.os }}-maven-wrapper-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
       - name: PMD Check
         # The only PMD and CPD gate: it compiles first, so PMD resolves all types.
+        env:
+          # Logs the HTTP exchange of the Maven download.
+          MVNW_VERBOSE: 'true'
         run: ./mvnw compile pmd:check pmd:cpd-check -Dpmd.failOnViolation=false -f ./ddk-parent/pom.xml --batch-mode --fail-at-end -T 2
+      - name: Diagnose a failed Maven download
+        if: failure()
+        run: bash .github/scripts/diagnose-maven-download.sh
       - name: Fail on PMD or CPD violations and missing reports
         # Violations fail here, not in Maven, where a failed module skips all modules that depend on it.
         if: always()
@@ -54,8 +66,20 @@ jobs:
       - name: Drop cached p2 metadata for the DDK update site
         # As in maven-verify: Tycho never revalidates the cached entries of these moving sites.
         run: rm -rf ~/.m2/repository/.cache/tycho/https/dsldevkit.github.io ~/.m2/repository/.cache/tycho/https/ddk.tools.avaloq.com
+      - name: Restore Maven distribution
+        # Restore-only, as in maven-verify: path and key must mirror snapshot.yml.
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ~/.m2/wrapper/dists
+          key: ${{ runner.os }}-maven-wrapper-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
       - name: Checkstyle Check
+        env:
+          # Logs the HTTP exchange of the Maven download.
+          MVNW_VERBOSE: 'true'
         run: ./mvnw checkstyle:check -Dcheckstyle.failOnViolation=false -f ./ddk-parent/pom.xml --batch-mode --fail-at-end
+      - name: Diagnose a failed Maven download
+        if: failure()
+        run: bash .github/scripts/diagnose-maven-download.sh
       - name: Fail on Checkstyle violations and missing reports
         if: always()
         run: bash .github/scripts/check-analysis-reports.sh checkstyle
@@ -85,8 +109,20 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '21'
+      - name: Restore Maven distribution
+        # Restore-only, like the dependency cache below: path and key must mirror snapshot.yml.
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ~/.m2/wrapper/dists
+          key: ${{ runner.os }}-maven-wrapper-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
       - name: Log Maven version
+        env:
+          # Logs the HTTP exchange of the Maven download.
+          MVNW_VERBOSE: 'true'
         run: ./mvnw --version
+      - name: Diagnose a failed Maven download
+        if: failure()
+        run: bash .github/scripts/diagnose-maven-download.sh
       - name: Set up Workspace Environment Variable
         run: echo "WORKSPACE=${{ github.workspace }}" >> $GITHUB_ENV
       - name: Restore Maven dependency cache
@@ -133,3 +169,62 @@ jobs:
           name: tycho-surefire-plugin
           path: com.avaloq.tools.ddk.*/target/work/data/.metadata/.log
           include-hidden-files: true
+  generated-sources:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          # Full history for Tycho's jgit build-qualifier, as in maven-verify.
+          fetch-depth: 0
+      - name: Set up JDK 21
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880  # v6.3.0
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+      - name: Restore Maven dependency cache
+        # Path and key must mirror maven-verify and snapshot.yml exactly.
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-maven-publish-${{ hashFiles('**/pom.xml', '**/*.target') }}
+          restore-keys: ${{ runner.os }}-maven-publish-
+      - name: Drop cached p2 metadata for the DDK update site
+        # See maven-verify.
+        run: rm -rf ~/.m2/repository/.cache/tycho/https/dsldevkit.github.io ~/.m2/repository/.cache/tycho/https/ddk.tools.avaloq.com
+      - name: Restore Maven distribution
+        # Restore-only, as in maven-verify: path and key must mirror snapshot.yml.
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ~/.m2/wrapper/dists
+          key: ${{ runner.os }}-maven-wrapper-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
+      - name: Check that every MWE2 workflow is regenerated
+        # A workflow runs as an execution of the regenerate profile in its bundle's pom.
+        run: |
+          git ls-files '*.mwe2' | while read -r wf; do
+            case ${wf##*/} in
+              # Not standalone: chains the others, their shared module, needs targetDir and modelPath.
+              Ddk.mwe2|CommonXbase.mwe2|TestLanguageGeneratorMWE.mwe2) continue ;;
+              # Output not yet in sync: #1671.
+              GenerateExport.mwe2|GenerateFormat.mwe2|GenerateFormatterTestLanguage.mwe2|GenerateCheck.mwe2|GenerateCheckCfg.mwe2|GenerateHelloWorld.mwe2) continue ;;
+              # Output not yet in sync: #1672.
+              GenerateTestLanguage.mwe2) continue ;;
+            esac
+            grep -q -F " ${wf#*/}</commandlineArgs>" "${wf%%/*}/pom.xml" \
+              || { echo "::error::No regenerate execution in ${wf%%/*}/pom.xml runs $wf"; exit 1; }
+          done
+      - name: Regenerate sources
+        env:
+          # Logs the HTTP exchange of the Maven download.
+          MVNW_VERBOSE: 'true'
+        run: ./mvnw -f ./ddk-parent/pom.xml --batch-mode -Pregenerate -DskipTests process-classes
+      - name: Diagnose a failed Maven download
+        if: failure()
+        run: bash .github/scripts/diagnose-maven-download.sh
+      - name: Fail on generated sources out of sync
+        run: |
+          git status --porcelain --untracked-files=all
+          if [ -n "$(git status --porcelain --untracked-files=all)" ]; then
+            git diff
+            echo "::error::Generated sources differ from their generators; run ./mvnw -f ddk-parent/pom.xml -Pregenerate -DskipTests process-classes (or Ddk.mwe2.launch in Eclipse) and commit the result."
+            exit 1
+          fi
