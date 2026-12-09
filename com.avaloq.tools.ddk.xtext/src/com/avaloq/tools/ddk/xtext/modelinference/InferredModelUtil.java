@@ -12,7 +12,6 @@ package com.avaloq.tools.ddk.xtext.modelinference;
 
 import java.util.Collection;
 import java.util.Collections;
-import java.util.stream.Collectors;
 
 import org.eclipse.emf.ecore.EObject;
 import org.eclipse.emf.ecore.resource.Resource;
@@ -101,15 +100,14 @@ public class InferredModelUtil {
    *          the source of the inferred model elements.
    * @param clazz
    *          the class of the inferred model elements to return
-   * @return the collection of inferred model elements or an empty set if there are none.
+   * @return the collection of inferred model elements in deterministic order, or an empty list if there are none.
    */
-  @SuppressWarnings("unchecked")
   public static <T extends EObject> @NonNull Collection<T> getInferredModelElements(final @Nullable EObject source, @NonNull final Class<T> clazz) {
     IInferredModelAssociations modelAssociations = getModelAssociations(source);
     if (modelAssociations != null) {
-      return (Collection<T>) modelAssociations.getInferredModelElements(source).stream().filter(clazz::isInstance).collect(Collectors.toSet());
+      return modelAssociations.getInferredModelElements(source).stream().filter(clazz::isInstance).map(clazz::cast).toList();
     }
-    return Collections.emptySet();
+    return Collections.emptyList();
   }
 
   /**
