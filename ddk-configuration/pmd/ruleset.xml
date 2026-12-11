@@ -67,6 +67,7 @@
     <exclude name="ArrayIsStoredDirectly"/>
     <exclude name="AccessorMethodGeneration"/>
     <exclude name="AvoidReassigningParameters"/>
+    <exclude name="ControlFlowInTest"/><!--New in PMD 7.30, flags try/finally cleanup and fake behaviour that tests need-->
     <exclude name="UnusedPrivateMethod"/><!-- false positives-->
     <exclude name="DefaultLabelNotLastInSwitch"/>
     <exclude name="ForLoopCanBeForeach"/>
