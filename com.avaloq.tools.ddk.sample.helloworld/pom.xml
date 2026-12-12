@@ -10,4 +10,30 @@
   <groupId>com.avaloq.tools.ddk</groupId>
   <artifactId>com.avaloq.tools.ddk.sample.helloworld</artifactId>
   <packaging>eclipse-plugin</packaging>
+
+  <profiles>
+    <profile>
+      <id>regenerate</id>
+      <build>
+        <plugins>
+          <plugin>
+            <groupId>org.codehaus.mojo</groupId>
+            <artifactId>exec-maven-plugin</artifactId>
+            <executions>
+              <execution>
+                <id>GenerateHelloWorld</id>
+                <phase>process-classes</phase>
+                <goals>
+                  <goal>exec</goal>
+                </goals>
+                <configuration>
+                  <commandlineArgs>${mwe2.launcher} src/com/avaloq/tools/ddk/sample/helloworld/GenerateHelloWorld.mwe2</commandlineArgs>
+                </configuration>
+              </execution>
+            </executions>
+          </plugin>
+        </plugins>
+      </build>
+    </profile>
+  </profiles>
 </project>
