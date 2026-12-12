@@ -27,8 +27,17 @@ jobs:
       - name: Drop cached p2 metadata for the DDK update site
         # As in maven-verify: Tycho never revalidates the cached entries of these moving sites.
         run: rm -rf ~/.m2/repository/.cache/tycho/https/dsldevkit.github.io ~/.m2/repository/.cache/tycho/https/ddk.tools.avaloq.com
+      - name: Restore Maven distribution
+        # Restore-only, as in maven-verify: path and key must mirror snapshot.yml.
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ~/.m2/wrapper/dists
+          key: ${{ runner.os }}-maven-wrapper-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
       - name: PMD Check
         # The only PMD and CPD gate: it compiles first, so PMD resolves all types.
+        env:
+          # Logs the HTTP exchange of the Maven download.
+          MVNW_VERBOSE: 'true'
         run: ./mvnw compile pmd:check pmd:cpd-check -Dpmd.failOnViolation=false -f ./ddk-parent/pom.xml --batch-mode --fail-at-end -T 2
       - name: Fail on PMD or CPD violations and missing reports
         # Violations fail here, not in Maven, where a failed module skips all modules that depend on it.
@@ -54,7 +63,16 @@ jobs:
       - name: Drop cached p2 metadata for the DDK update site
         # As in maven-verify: Tycho never revalidates the cached entries of these moving sites.
         run: rm -rf ~/.m2/repository/.cache/tycho/https/dsldevkit.github.io ~/.m2/repository/.cache/tycho/https/ddk.tools.avaloq.com
+      - name: Restore Maven distribution
+        # Restore-only, as in maven-verify: path and key must mirror snapshot.yml.
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ~/.m2/wrapper/dists
+          key: ${{ runner.os }}-maven-wrapper-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
       - name: Checkstyle Check
+        env:
+          # Logs the HTTP exchange of the Maven download.
+          MVNW_VERBOSE: 'true'
         run: ./mvnw checkstyle:check -Dcheckstyle.failOnViolation=false -f ./ddk-parent/pom.xml --batch-mode --fail-at-end
       - name: Fail on Checkstyle violations and missing reports
         if: always()
@@ -85,7 +103,16 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '21'
+      - name: Restore Maven distribution
+        # Restore-only, like the dependency cache below: path and key must mirror snapshot.yml.
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ~/.m2/wrapper/dists
+          key: ${{ runner.os }}-maven-wrapper-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
       - name: Log Maven version
+        env:
+          # Logs the HTTP exchange of the Maven download.
+          MVNW_VERBOSE: 'true'
         run: ./mvnw --version
       - name: Set up Workspace Environment Variable
         run: echo "WORKSPACE=${{ github.workspace }}" >> $GITHUB_ENV
