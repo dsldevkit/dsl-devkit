@@ -20,11 +20,13 @@ import org.eclipse.emf.ecore.resource.Resource;
 import org.eclipse.xtext.common.types.TypesPackage;
 import org.eclipse.xtext.naming.QualifiedName;
 import org.eclipse.xtext.resource.IEObjectDescription;
+import org.eclipse.xtext.scoping.IGlobalScopeProvider;
 import org.eclipse.xtext.scoping.IScope;
 import org.eclipse.xtext.util.IResourceScopeCache;
 import org.eclipse.xtext.util.Tuples;
 import org.eclipse.xtext.xbase.scoping.XImportSectionNamespaceScopeProvider;
 
+import com.google.common.base.Predicate;
 import com.google.common.collect.ImmutableList;
 import com.google.inject.Inject;
 
@@ -37,12 +39,16 @@ public class CachingImportSectionNamespaceScopeProvider extends XImportSectionNa
   @Inject
   private IResourceScopeCache resourceScopeCache;
 
+  @Inject
+  private IGlobalScopeProvider globalScopeProvider;
+
   @Override
-  protected IScope getGlobalScope(final Resource context, final EReference reference) {
-    if (!TypesPackage.Literals.JVM_TYPE.isSuperTypeOf(reference.getEReferenceType())) {
-      return super.getGlobalScope(context, reference);
+  protected IScope getGlobalScope(final Resource context, final EReference reference, final Predicate<IEObjectDescription> filter) {
+    if (filter != null || !TypesPackage.Literals.JVM_TYPE.isSuperTypeOf(reference.getEReferenceType())) {
+      return super.getGlobalScope(context, reference, filter);
     }
-    return resourceScopeCache.get(Tuples.create(CachingImportSectionNamespaceScopeProvider.class, reference), context, () -> new CachingScope(super.getGlobalScope(context, reference)));
+    // cached below the wrapper, so that every lookup is recorded as an imported name
+    return wrap(resourceScopeCache.get(Tuples.create(CachingImportSectionNamespaceScopeProvider.class, reference), context, () -> new CachingScope(globalScopeProvider.getScope(context, reference, null))));
   }
 
   /** Scope that remembers what its delegate answered for a name, including that it found nothing. */

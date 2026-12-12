@@ -16,6 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Collections;
 import java.util.List;
@@ -28,6 +29,7 @@ import org.eclipse.emf.ecore.EcorePackage;
 import org.eclipse.emf.ecore.resource.Resource;
 import org.eclipse.emf.ecore.resource.impl.ResourceImpl;
 import org.eclipse.xtext.common.types.TypesPackage;
+import org.eclipse.xtext.linking.impl.ImportedNamesAdapter;
 import org.eclipse.xtext.naming.QualifiedName;
 import org.eclipse.xtext.resource.EObjectDescription;
 import org.eclipse.xtext.resource.IEObjectDescription;
@@ -47,6 +49,7 @@ import com.avaloq.tools.ddk.check.scoping.internal.CachingImportSectionNamespace
 import com.google.common.base.Predicate;
 import com.google.inject.Guice;
 import com.google.inject.Inject;
+import com.google.inject.Injector;
 import com.google.inject.name.Named;
 import com.google.inject.util.Modules;
 
@@ -64,18 +67,21 @@ public class CachingImportSectionNamespaceScopeProviderTest {
   private static final QualifiedName KNOWN = QualifiedName.create("known", "Type");
   private static final QualifiedName MISSING = QualifiedName.create("missing", "Type");
   private static final String ASKED_ONCE = "the global scope must be asked once";
+  private static final String RECORDED = "the looked up name must be recorded as an imported name";
 
   @Inject
   @Named(AbstractDeclarativeScopeProvider.NAMED_DELEGATE)
   private IScopeProvider delegate;
 
   private final CountingGlobalScopeProvider global = new CountingGlobalScopeProvider();
+  private Injector injector;
   private Probe provider;
   private Resource resource;
 
   @BeforeEach
   public void setUp() {
-    provider = Guice.createInjector(Modules.override(new CheckRuntimeModule()).with(binder -> binder.bind(IGlobalScopeProvider.class).toInstance(global))).getInstance(Probe.class);
+    injector = Guice.createInjector(Modules.override(new CheckRuntimeModule()).with(binder -> binder.bind(IGlobalScopeProvider.class).toInstance(global)));
+    provider = injector.getInstance(Probe.class);
     resource = new ResourceImpl(URI.createURI("test.check"));
   }
 
@@ -132,6 +138,32 @@ public class CachingImportSectionNamespaceScopeProviderTest {
     provider.globalScope(resource, OTHER_REFERENCE).getSingleElement(MISSING);
     provider.globalScope(resource, OTHER_REFERENCE).getSingleElement(MISSING);
     assertEquals(2, global.lookups, "only type scopes are cached");
+  }
+
+  @Test
+  public void lookedUpNameIsRecorded() {
+    ImportedNamesAdapter names = ImportedNamesAdapter.findOrInstall(resource);
+    provider.setWrapper(names);
+    provider.globalScope(resource, TYPE_REFERENCE).getSingleElement(MISSING);
+    assertTrue(names.getImportedNames().contains(MISSING.toLowerCase()), RECORDED);
+  }
+
+  @Test
+  public void nameIsRecordedAfterAnUnrecordedLookup() {
+    provider.globalScope(resource, TYPE_REFERENCE).getSingleElement(MISSING);
+    ImportedNamesAdapter names = ImportedNamesAdapter.findOrInstall(resource);
+    provider.setWrapper(names);
+    provider.globalScope(resource, TYPE_REFERENCE).getSingleElement(MISSING);
+    assertTrue(names.getImportedNames().contains(MISSING.toLowerCase()), RECORDED);
+  }
+
+  @Test
+  public void nameIsRecordedAfterAnUnrecordedLookupOfAnotherProvider() {
+    injector.getInstance(Probe.class).globalScope(resource, TYPE_REFERENCE).getSingleElement(MISSING);
+    ImportedNamesAdapter names = ImportedNamesAdapter.findOrInstall(resource);
+    provider.setWrapper(names);
+    provider.globalScope(resource, TYPE_REFERENCE).getSingleElement(MISSING);
+    assertTrue(names.getImportedNames().contains(MISSING.toLowerCase()), RECORDED);
   }
 
   /** Makes the global scope of the provider callable. */
