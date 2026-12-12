@@ -148,6 +148,16 @@ These directories contain generated code - do not edit manually:
 xvfb-run ./mvnw verify -f ./ddk-parent/pom.xml -pl :com.avaloq.tools.ddk.xtext.test
 ```
 
+### Regenerating Sources
+The `regenerate` profile runs the MWE2 workflows without Eclipse: after a bundle is compiled, Maven runs its workflow from the bundle's directory with the classpath Tycho derives from the bundle's `MANIFEST.MF`. `Ddk.mwe2` runs the nine workflows of `com.avaloq.tools.ddk.workflow`; `GenerateHelloWorld.mwe2` and `GenerateTestLanguage.mwe2` run in their own bundles. On JDK 21:
+```bash
+./mvnw -f ./ddk-parent/pom.xml -Pregenerate -DskipTests process-classes
+git status
+```
+The `generated-sources` job in `verify.yml` runs this and fails if the result differs from the committed files. It also fails if a new workflow is neither a component of `Ddk.mwe2` nor an execution in its bundle's pom, or if Maven ran fewer executions than the poms declare.
+
+In Eclipse, `com.avaloq.tools.ddk.workflow/Ddk.mwe2.launch` runs the same nine workflows; run `GenerateHelloWorld.mwe2` and `GenerateTestLanguage.mwe2` with Run As > MWE2 Workflow. The patched ANTLR generator is on the build path of every project that owns a workflow, so no launch needs its own classpath.
+
 ### Bumping Versions
 CI fails with "Only qualifier changed" when a published bundle or feature differs from the last release (`p2/releases/latest`) but keeps its version.
 1. Changing a published bundle (one included in the features, incl. `test.core`, `test.ui`, `xtext.test.core`): its version on `master` must reflect the strongest change since the last release, so it is bumped at most once per level between releases, not once per PR.
