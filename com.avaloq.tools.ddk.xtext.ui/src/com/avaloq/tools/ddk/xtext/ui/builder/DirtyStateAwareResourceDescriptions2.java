@@ -8,7 +8,7 @@
  * Contributors:
  *     Avaloq Group AG - initial API and implementation
  *******************************************************************************/
-package com.avaloq.tools.ddk.xtext.extensions;
+package com.avaloq.tools.ddk.xtext.ui.builder;
 
 import java.util.Collections;
 import java.util.List;

@@ -30,7 +30,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentMatchers;
 
-import com.avaloq.tools.ddk.xtext.builder.layered.XtextBuildTrigger;
+import com.avaloq.tools.ddk.xtext.ui.builder.XtextBuildTrigger;
 import com.google.inject.Inject;
 import com.google.inject.Injector;
 
