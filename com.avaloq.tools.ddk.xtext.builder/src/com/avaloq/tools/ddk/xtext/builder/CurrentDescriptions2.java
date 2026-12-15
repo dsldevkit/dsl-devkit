@@ -10,13 +10,18 @@
  *******************************************************************************/
 package com.avaloq.tools.ddk.xtext.builder;
 
+import java.util.List;
 import java.util.Set;
 
+import org.eclipse.emf.common.notify.Adapter;
 import org.eclipse.emf.common.notify.Notifier;
 import org.eclipse.emf.common.util.URI;
+import org.eclipse.emf.ecore.EClass;
+import org.eclipse.emf.ecore.EObject;
 import org.eclipse.emf.ecore.resource.ResourceSet;
 import org.eclipse.xtext.EcoreUtil2;
 import org.eclipse.xtext.builder.clustering.CurrentDescriptions;
+import org.eclipse.xtext.naming.QualifiedName;
 import org.eclipse.xtext.resource.IEObjectDescription;
 import org.eclipse.xtext.resource.IReferenceDescription;
 import org.eclipse.xtext.resource.IResourceDescription;
@@ -57,6 +62,11 @@ public class CurrentDescriptions2 extends CurrentDescriptions implements IResour
   }
 
   @Override
+  public boolean isAdapterForType(final Object type) {
+    return CurrentDescriptions2.class.equals(type) || super.isAdapterForType(type);
+  }
+
+  @Override
   public Set<URI> getAllURIs() {
     return data.getAllURIs();
   }
@@ -82,10 +92,15 @@ public class CurrentDescriptions2 extends CurrentDescriptions implements IResour
    * could remove this whole class and also its Guice binding in all languages. This class is used *only* when linking; it doesn't need to support the new
    * IResourceDEscriptions2 interface with the findReferences operations.
    */
-  public static class ResourceSetAware extends CurrentDescriptions.ResourceSetAware implements IResourceDescriptions2 {
+  public static class ResourceSetAware implements IResourceDescriptions.IContextAware, IResourceDescriptions.IResourceSetAware, IResourceDescriptions2 {
 
-    /** Base index. */
+    /** Base index, empty if the resource set has none. */
     private IResourceDescriptions2 delegate;
+
+    /** Whether the resource set has an index. */
+    private boolean indexFound;
+
+    private ResourceSet resourceSet;
 
     /**
      * Set the context.
@@ -95,9 +110,9 @@ public class CurrentDescriptions2 extends CurrentDescriptions implements IResour
      */
     @Override
     public void setContext(final Notifier ctx) {
-      super.setContext(ctx);
-      final ResourceSet resourceSet = EcoreUtil2.getResourceSet(ctx);
-      IResourceDescriptions adapter = (IResourceDescriptions) EcoreUtil2.getAdapter(resourceSet.eAdapters(), CurrentDescriptions.class);
+      resourceSet = EcoreUtil2.getResourceSet(ctx);
+      final IResourceDescriptions adapter = findIndex(resourceSet);
+      indexFound = adapter != null;
       if (adapter instanceof IResourceDescriptions2) {
         delegate = (IResourceDescriptions2) adapter;
       } else if (adapter != null) {
@@ -107,9 +122,80 @@ public class CurrentDescriptions2 extends CurrentDescriptions implements IResour
       }
     }
 
-    @Override
+    /**
+     * Finds the index of the build in progress among the adapters of the given resource set.
+     *
+     * @param context
+     *          the resource set of the build, must not be {@code null}
+     * @return the first index in the order of the adapters, or {@code null} if the resource set has none
+     */
+    private static IResourceDescriptions findIndex(final ResourceSet context) {
+      final List<Adapter> adapters = context.eAdapters();
+      for (int i = 0; i < adapters.size(); i++) {
+        final Adapter adapter = adapters.get(i);
+        if (adapter instanceof IResourceDescriptions && (adapter.isAdapterForType(CurrentDescriptions2.class) || adapter instanceof IResourceDescriptions.IResourceSetAware)) {
+          return (IResourceDescriptions) adapter;
+        }
+      }
+      return null;
+    }
+
+    /**
+     * Returns the index of the build in progress.
+     *
+     * @return the index, never {@code null}
+     * @throws IllegalStateException
+     *           if the resource set of the context has no index
+     */
+    private IResourceDescriptions2 getIndex() {
+      if (!indexFound) {
+        throw new IllegalStateException("The resource set has no index of a build in progress."); //$NON-NLS-1$
+      }
+      return delegate;
+    }
+
     public IResourceDescriptions getDelegate() {
       return delegate;
+    }
+
+    @Override
+    public ResourceSet getResourceSet() {
+      return resourceSet;
+    }
+
+    @Override
+    public Iterable<IResourceDescription> getAllResourceDescriptions() {
+      return getIndex().getAllResourceDescriptions();
+    }
+
+    @Override
+    public IResourceDescription getResourceDescription(final URI uri) {
+      return getIndex().getResourceDescription(uri);
+    }
+
+    @Override
+    public boolean isEmpty() {
+      return getIndex().isEmpty();
+    }
+
+    @Override
+    public Iterable<IEObjectDescription> getExportedObjects() {
+      return getIndex().getExportedObjects();
+    }
+
+    @Override
+    public Iterable<IEObjectDescription> getExportedObjects(final EClass type, final QualifiedName name, final boolean ignoreCase) {
+      return getIndex().getExportedObjects(type, name, ignoreCase);
+    }
+
+    @Override
+    public Iterable<IEObjectDescription> getExportedObjectsByType(final EClass type) {
+      return getIndex().getExportedObjectsByType(type);
+    }
+
+    @Override
+    public Iterable<IEObjectDescription> getExportedObjectsByObject(final EObject object) {
+      return getIndex().getExportedObjectsByObject(object);
     }
 
     @Override
