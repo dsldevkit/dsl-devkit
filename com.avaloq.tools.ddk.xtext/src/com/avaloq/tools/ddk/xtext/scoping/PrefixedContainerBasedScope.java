@@ -105,6 +105,19 @@ public class PrefixedContainerBasedScope extends ContainerBasedScope {
     return getParent().getSingleElement(name);
   }
 
+  /**
+   * {@inheritDoc}
+   * <p>
+   * Returns {@code null}, so that the container is enumerated: the name functions name the elements before the prefix is removed from their
+   * names, so their candidate export names for a name without the prefix are not those of the elements of this scope.
+   * </p>
+   */
+  @SuppressWarnings("PMD.ReturnEmptyCollectionRatherThanNull") // unknown candidates differ from no candidates
+  @Override
+  protected Collection<QualifiedName> getCandidateExportNames(final QualifiedName lookupName) {
+    return null;
+  }
+
   // Using QualifiedName#toLowerCase() not String#toLowerCase()
   @SuppressWarnings("PMD.UseLocaleWithCaseConversions")
   @Override
