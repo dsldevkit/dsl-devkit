@@ -10,6 +10,7 @@
  *******************************************************************************/
 package com.avaloq.tools.ddk.xtext.scoping;
 
+import java.util.Collection;
 import java.util.function.Function;
 
 import org.apache.logging.log4j.LogManager;
@@ -35,6 +36,26 @@ public interface INameFunction extends Function<EObject, QualifiedName> {
     LogManager.getLogger(INameFunction.class).warn("No explicit name function for description {} of type {}", from.getEObjectURI(), //$NON-NLS-1$
         EcoreUtil.getURI(from.getEClass()));
     return from.getName();
+  }
+
+  /**
+   * Returns the export names under which the objects named {@code name} by this function are exported, so that a {@link ContainerBasedScope}
+   * can look them up instead of enumerating all its objects when {@code name} is not an export name.
+   * <p>
+   * The result must include the export name of every object that this function names {@code name}, except {@code name} itself, which the
+   * scope looks up anyway. A case insensitive scope passes {@code name} in lower case, and the result must then include the export name of
+   * every object that this function names {@code name} ignoring case. The result may include other names: the scope applies this function to
+   * the objects found and keeps only those named {@code name}. The scope looks up the names with its own case sensitivity, so a case
+   * insensitive scope needs no case variants.
+   * </p>
+   *
+   * @param name
+   *          the name looked up, in lower case if the scope is case insensitive, must not be {@code null}
+   * @return the candidate export names, or {@code null} if they are not known, in which case the scope enumerates its objects
+   */
+  @SuppressWarnings("PMD.ReturnEmptyCollectionRatherThanNull") // unknown candidates differ from no candidates
+  default Collection<QualifiedName> candidateExportNames(final QualifiedName name) {
+    return null;
   }
 
 }
