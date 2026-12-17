@@ -11,6 +11,8 @@
 package com.avaloq.tools.ddk.xtext.format.resource;
 
 import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
 
 import org.eclipse.emf.ecore.EObject;
 import org.eclipse.xtext.AbstractRule;
@@ -37,6 +39,7 @@ import com.avaloq.tools.ddk.xtext.resource.IFingerprintComputer;
  * (not its name) would not trigger a cascade propagation of this change from the base format specification (.format file) to all dependent (child) format
  * specifications. Therefore, besides a standard export, all the objects are exported under their fingerprints. Therefore when the content (text, value) of the
  * object changes this would cause a proper invalidations of the dependent formats.
+ * The format configuration itself is exported with a value that no other description has, so that a format without declarations passes changes on as well.
  */
 @SuppressWarnings("nls")
 public class FormatResourceDescriptionStrategy extends DefaultResourceDescriptionStrategy {
@@ -64,6 +67,11 @@ public class FormatResourceDescriptionStrategy extends DefaultResourceDescriptio
 
     if (eObject instanceof XBlockExpression || isXbaseLocalVariableName(eObject)) {
       return false;
+    }
+
+    if (eObject instanceof FormatConfiguration) {
+      Map<String, String> userData = Map.of(IFingerprintComputer.OBJECT_FINGERPRINT, UUID.randomUUID().toString());
+      return createDescriptionsForNonXbaseFormalParameters(eObject, description -> acceptor.accept(EObjectDescription.create(description.getName(), eObject, userData)));
     }
 
     boolean indexObject = false;
