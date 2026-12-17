@@ -9,10 +9,11 @@ the DDK languages' lexers and parsers when running the MWE2 workflows.
 
 Committed so that grammar regeneration does not depend on third-party hosting:
 `AntlrToolFacade` loads `de.itemis.xtext.antlr.toolrunner.AntlrToolRunner` from the
-launch classpath (see `GenerateTestLanguage.mwe2.launch`) and otherwise falls back to
-downloading this exact jar — unverified — from the URL above. Launch configurations
-without an explicit classpath still use that download fallback, which caches to a
-gitignored `./.antlr-generator-3.2.0-patch.jar` in the generating project.
+classpath and otherwise falls back to downloading this exact jar — unverified — from
+the URL above, cached as a gitignored `./.antlr-generator-3.2.0-patch.jar` in the
+generating project. The jar is therefore on the Eclipse build path of every project
+that owns a workflow (`.classpath`), so Run As and launches use it, and on the
+classpath of the `regenerate` Maven profile.
 
 This jar becomes deletable if generation ever moves to the `xtext-maven-plugin`
 with `org.eclipse.xtext:xtext-antlr-generator` from Maven Central.
