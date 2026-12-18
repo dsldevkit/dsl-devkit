@@ -33,20 +33,9 @@ import org.eclipse.emf.ecore.resource.impl.BinaryResourceImpl;
 import org.eclipse.emf.ecore.resource.impl.ResourceImpl;
 import org.eclipse.emf.ecore.resource.impl.ResourceSetImpl;
 import org.eclipse.emf.ecore.util.InternalEList;
-import org.eclipse.xtext.generator.AbstractFileSystemAccess2;
-import org.eclipse.xtext.generator.InMemoryFileSystemAccess;
-import org.eclipse.xtext.resource.persistence.IResourceStorageFacade;
 import org.eclipse.xtext.resource.persistence.StorageAwareResource;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-
-import com.avaloq.tools.ddk.tracing.ITraceSet;
-import com.avaloq.tools.ddk.tracing.NullTraceSet;
-import com.avaloq.tools.ddk.xtext.formatter.FormatterTestLanguageRuntimeModule;
-import com.google.inject.Guice;
-import com.google.inject.Injector;
-import com.google.inject.name.Names;
-import com.google.inject.util.Modules;
 
 
 /**
@@ -68,18 +57,6 @@ public class CanonicalExternalReferencesStorageTest {
         return false;
       }
     };
-  }
-
-  private static StorageAwareResource createStorageAwareResource(final DirectLinkingResourceStorageFacade facade, final boolean splitContents) {
-    Injector injector = Guice.createInjector(Modules.override(new FormatterTestLanguageRuntimeModule()).with(binder -> {
-      binder.bind(AbstractFileSystemAccess2.class).to(InMemoryFileSystemAccess.class);
-      binder.bind(ITraceSet.class).to(NullTraceSet.class);
-      binder.bind(Boolean.class).annotatedWith(Names.named(DirectLinkingResourceStorageFacade.SPLIT_CONTENTS)).toInstance(splitContents);
-      binder.bind(IResourceStorageFacade.class).toInstance(facade);
-    }));
-    StorageAwareResource resource = injector.getInstance(StorageAwareResource.class);
-    resource.setURI(SOURCE_URI);
-    return resource;
   }
 
   /**
@@ -104,7 +81,7 @@ public class CanonicalExternalReferencesStorageTest {
     targetResource.getContents().add(targetPackage);
 
     DirectLinkingResourceStorageFacade facade = createFacade();
-    StorageAwareResource resource = createStorageAwareResource(facade, splitContents);
+    StorageAwareResource resource = ProxyModelAssociationsAdapterTest.createStorageAwareResource(facade, SOURCE_URI, splitContents);
     resourceSet.getResources().add(resource);
     EPackage ast = EcoreFactory.eINSTANCE.createEPackage();
     ast.setName("ast");

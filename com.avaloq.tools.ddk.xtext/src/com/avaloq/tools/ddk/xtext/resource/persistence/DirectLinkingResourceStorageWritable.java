@@ -63,68 +63,55 @@ public class DirectLinkingResourceStorageWritable extends ResourceStorageWritabl
     this.splitContents = splitContents;
   }
 
+  @FunctionalInterface
+  interface EntryWriter {
+    void write(OutputStream out) throws IOException;
+  }
+
+  @FunctionalInterface
+  interface EntrySink {
+    void write(String name, EntryWriter writer) throws IOException;
+  }
+
   @Override
   protected void writeEntries(final StorageAwareResource resource, final ZipOutputStream zipOut) {
     BufferedOutputStream bufferedOutput = new BufferedOutputStream(zipOut);
-    try {
-      // 1. resource contents
-      if (!splitContents) {
-        zipOut.putNextEntry(new ZipEntry("emf-contents")); //$NON-NLS-1$
-        try {
-          writeContents(resource, bufferedOutput);
-        } finally {
-          bufferedOutput.flush();
-          zipOut.closeEntry();
-        }
-      } else {
-        zipOut.putNextEntry(new ZipEntry("emf-ast")); //$NON-NLS-1$
-        try {
-          writeSelectedContents(resource, bufferedOutput, 0, 1);
-        } finally {
-          bufferedOutput.flush();
-          zipOut.closeEntry();
-        }
-        zipOut.putNextEntry(new ZipEntry("emf-other-contents")); //$NON-NLS-1$
-        try {
-          writeSelectedContents(resource, bufferedOutput, 1, Integer.MAX_VALUE);
-        } finally {
-          bufferedOutput.flush();
-          zipOut.closeEntry();
-        }
-      }
-
-      // 2. associations adapter
-      zipOut.putNextEntry(new ZipEntry("associations")); //$NON-NLS-1$
+    writeEntriesTo(resource, (name, writer) -> {
+      zipOut.putNextEntry(new ZipEntry(name));
       try {
-        writeAssociationsAdapter(resource, bufferedOutput);
+        writer.write(bufferedOutput);
       } finally {
         bufferedOutput.flush();
         zipOut.closeEntry();
       }
+    });
+  }
+
+  void writeEntriesTo(final StorageAwareResource resource, final EntrySink sink) {
+    try {
+      // 1. resource contents
+      if (!splitContents) {
+        sink.write("emf-contents", out -> writeContents(resource, out)); //$NON-NLS-1$
+      } else {
+        sink.write("emf-ast", out -> writeSelectedContents(resource, out, 0, 1)); //$NON-NLS-1$
+        sink.write("emf-other-contents", out -> writeSelectedContents(resource, out, 1, Integer.MAX_VALUE)); //$NON-NLS-1$
+      }
+
+      // 2. associations adapter
+      sink.write("associations", out -> writeAssociationsAdapter(resource, out)); //$NON-NLS-1$
 
       // 3. node model
       if (storeNodeModel) {
-        zipOut.putNextEntry(new ZipEntry("source")); //$NON-NLS-1$
-        try {
+        sink.write("source", output -> { //$NON-NLS-1$
           if (resource.getParseResult() != null) {
             StringReader in = new StringReader(resource.getParseResult().getRootNode().getText());
-            OutputStreamWriter out = new OutputStreamWriter(bufferedOutput, StandardCharsets.UTF_8);
+            OutputStreamWriter out = new OutputStreamWriter(output, StandardCharsets.UTF_8);
             CharStreams.copy(in, out);
             in.close();
             out.flush();
           }
-        } finally {
-          bufferedOutput.flush();
-          zipOut.closeEntry();
-        }
-
-        zipOut.putNextEntry(new ZipEntry("node-model")); //$NON-NLS-1$
-        try {
-          writeNodeModel(resource, bufferedOutput);
-        } finally {
-          bufferedOutput.flush();
-          zipOut.closeEntry();
-        }
+        });
+        sink.write("node-model", out -> writeNodeModel(resource, out)); //$NON-NLS-1$
       }
     } catch (IOException e) {
       throw new WrappedException(e);

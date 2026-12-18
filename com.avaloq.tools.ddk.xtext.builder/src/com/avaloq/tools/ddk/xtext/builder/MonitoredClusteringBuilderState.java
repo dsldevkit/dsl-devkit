@@ -18,6 +18,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Queue;
 import java.util.Set;
+import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadFactory;
@@ -121,7 +122,7 @@ import com.google.inject.name.Named;
 public class MonitoredClusteringBuilderState extends ClusteringBuilderState
     implements IResourceDescriptions2, IXtextTargetPlatformManager.Listener, ILayeredResourceDescriptions {
 
-  /** Heap budgeted per queued binary storage task, which keeps its fully linked resource in memory until it is stored. */
+  /** Heap budgeted per queued binary storage task, which keeps the captured uncompressed binary of its resource in memory until it is stored. */
   private static final long HEAP_BYTES_PER_QUEUED_BINARY = 2L * 1024 * 1024;
   private static final int MIN_BINARY_STORAGE_EXECUTOR_QUEUE_CAPACITY = 100;
   private static final int MAX_BINARY_STORAGE_EXECUTOR_QUEUE_CAPACITY = 15_000;
@@ -138,6 +139,7 @@ public class MonitoredClusteringBuilderState extends ClusteringBuilderState
   private static final int COMMIT_WARN_WAIT_SEC = 30;
 
   private static final String FAILED_TO_SAVE_BINARY_LOG = "Failed to save binary for {}"; //$NON-NLS-1$
+  private static final String SLOW_SAVE_BINARY_LOG = "saving binary taking longer than expected ({} ms): {}"; //$NON-NLS-1$
 
   /** Class-wide logger. */
   private static final Logger LOGGER = LogManager.getLogger(MonitoredClusteringBuilderState.class);
@@ -184,7 +186,7 @@ public class MonitoredClusteringBuilderState extends ClusteringBuilderState
   }
 
   /**
-   * Computes the default capacity of the binary storage queue for the given maximum heap size. Every queued task keeps its resource in memory, so the
+   * Computes the default capacity of the binary storage queue for the given maximum heap size. Every queued snapshot occupies heap space, so the
    * capacity is derived from the heap: one entry per {@value #HEAP_BYTES_PER_QUEUED_BINARY} bytes, but at least
    * {@value #MIN_BINARY_STORAGE_EXECUTOR_QUEUE_CAPACITY} and at most {@value #MAX_BINARY_STORAGE_EXECUTOR_QUEUE_CAPACITY} entries.
    *
@@ -211,6 +213,12 @@ public class MonitoredClusteringBuilderState extends ClusteringBuilderState
   private int binaryStorageHighWaterMark;
   private LocalTime hwmTimeStamp;
   private ThreadPoolExecutor binaryStorageExecutor = makeBinaryStorageExecutor();
+
+  /** URIs of the resources whose binaries the tasks of {@link #binaryStorageExecutor} have stored; added to by the workers, drained by the builder. */
+  private Queue<URI> storedBinaryResources = new ConcurrentLinkedQueue<>();
+
+  /** Source URIs of the current build. Only the builder may update this set. */
+  private Set<URI> binaryStorageSources;
 
   /**
    * Handle to the ResourceDescriptionsData we use viewed as a IResourceDescriptions2 (with findReferences()). Parent class does not provide direct access to
@@ -668,7 +676,6 @@ public class MonitoredClusteringBuilderState extends ClusteringBuilderState
           }
           storeBinaryResource(resource, buildData);
           traceSet.ended(ResourceProcessingEvent.class);
-          buildData.getSourceLevelURICache().getSources().remove(changedURI);
           subProgress.worked(1);
           index++;
         } // inner loop end
@@ -721,24 +728,26 @@ public class MonitoredClusteringBuilderState extends ClusteringBuilderState
 
   /**
    * Stores the process resource as a binary if it doesn't contain syntax or linking errors.
+   * <p>
+   * The binary is captured from the resource on the calling thread, which owns the resource. Only compressing and writing the captured binary is left to the
+   * binary storage workers, which access neither the resource nor the build data. Once a binary is written, its resource is removed from the source level URIs
+   * of the build data by the calling thread, on the next call or when {@link #awaitBinaryStorageExecutorTermination(int, TimeUnit, int) awaiting} the
+   * workers, so that a resource is never loaded from a binary still being written. A resource storage facade which cannot capture the binary separately saves
+   * the resource synchronously, see {@link #doStoreBinaryResource(Resource, BuildData)}.
+   * </p>
    *
    * @param resource
    *          resource to store, must not be {@code null}
    * @param buildData
    *          build data, must not be {@code null}
    */
-  @SuppressFBWarnings("AT_STALE_THREAD_WRITE_OF_PRIMITIVE")
+  @SuppressWarnings("checkstyle:IllegalCatch") // Isolate capture failures per resource, as for the worker's save.
   protected void storeBinaryResource(final Resource resource, final BuildData buildData) {
-    if (isBinaryModelStorageAvailable && resource instanceof StorageAwareResource && ((StorageAwareResource) resource).getResourceStorageFacade() != null
+    if (isBinaryModelStorageAvailable && resource instanceof StorageAwareResource storageResource && storageResource.getResourceStorageFacade() != null
         && fileSystemAccess instanceof IFileSystemAccessExtension3) {
-
+      removeStoredBinaryResourcesFromSources();
       try {
-        int currentQueueSize = binaryStorageExecutor.getQueue().size();
-        if (currentQueueSize > binaryStorageHighWaterMark) {
-          binaryStorageHighWaterMark = currentQueueSize;
-          hwmTimeStamp = LocalTime.now();
-        }
-        binaryStorageExecutor.execute(() -> doStoreBinaryResource(resource, buildData));
+        doStoreBinaryResource(resource, buildData);
       } catch (RejectedExecutionException e) {
         String errorMessage = "Unable to submit a new task to store a binary resource."; //$NON-NLS-1$
         if (binaryStorageExecutor.isShutdown()) {
@@ -746,41 +755,85 @@ public class MonitoredClusteringBuilderState extends ClusteringBuilderState
         } else {
           LOGGER.error("{} Exception information: {}", errorMessage, e.getMessage()); //$NON-NLS-1$
         }
+      } catch (RuntimeException | StackOverflowError ex) {
+        LOGGER.error(FAILED_TO_SAVE_BINARY_LOG, resource.getURI(), ex);
       }
     }
   }
 
   /**
-   * Stores the binary representation of the given resource.
+   * Runs a synchronous or prepared binary save.
+   *
+   * @param uri
+   *          the URI of the stored resource
+   * @param storeTask
+   *          the task storing the binary
+   * @return whether the save succeeded
+   */
+  @SuppressWarnings("checkstyle:IllegalCatch")
+  private static boolean runBinaryStorageTask(final URI uri, final Runnable storeTask) {
+    final long maxTaskExecutionNanos = TimeUnit.NANOSECONDS.convert(1, TimeUnit.SECONDS);
+    try {
+      long elapsed = System.nanoTime();
+      storeTask.run();
+      elapsed = System.nanoTime() - elapsed;
+      if (elapsed > maxTaskExecutionNanos) {
+        double elapsedMillis = elapsed / (double) TimeUnit.MILLISECONDS.toNanos(1); // ns values are hard to read
+        LOGGER.info(SLOW_SAVE_BINARY_LOG, elapsedMillis, uri); //$NON-NLS-1$
+      }
+      return true;
+    } catch (WrappedException ex) {
+      LOGGER.error(FAILED_TO_SAVE_BINARY_LOG, uri, ex.exception());
+    } catch (Throwable ex) {
+      LOGGER.error(FAILED_TO_SAVE_BINARY_LOG, uri, ex);
+    }
+    return false;
+  }
+
+  /**
+   * Removes the resources whose binaries have been stored from the source level URIs of the build data, so that they can be loaded from their binaries. Must
+   * only be called by the builder.
+   */
+  private void removeStoredBinaryResourcesFromSources() {
+    for (URI uri = storedBinaryResources.poll(); uri != null; uri = storedBinaryResources.poll()) {
+      binaryStorageSources.remove(uri);
+    }
+  }
+
+  /**
+   * Captures the resource on the builder thread and submits only compression and storage. Custom saves run synchronously.
    *
    * @param resource
    *          the resource to store
    * @param buildData
    *          the build data
    */
+  @SuppressFBWarnings("AT_STALE_THREAD_WRITE_OF_PRIMITIVE")
   protected void doStoreBinaryResource(final Resource resource, final BuildData buildData) {
-    IResourceStorageFacade storageFacade = ((StorageAwareResource) resource).getResourceStorageFacade();
-    final long maxTaskExecutionNanos = TimeUnit.NANOSECONDS.convert(1, TimeUnit.SECONDS);
-
-    try {
-      long elapsed = System.nanoTime();
-
-      storageFacade.saveResource((StorageAwareResource) resource, (IFileSystemAccessExtension3) fileSystemAccess);
-      buildData.getSourceLevelURICache().getSources().remove(resource.getURI());
-
-      elapsed = System.nanoTime() - elapsed;
-      if (elapsed > maxTaskExecutionNanos) {
-        double elapsedMillis = elapsed / (double) TimeUnit.MILLISECONDS.toNanos(1); // ns values are hard to read
-        LOGGER.info("saving binary taking longer than expected ({} ms): {}", elapsedMillis, resource.getURI()); //$NON-NLS-1$
+    StorageAwareResource storageResource = (StorageAwareResource) resource;
+    IResourceStorageFacade storageFacade = storageResource.getResourceStorageFacade();
+    IFileSystemAccessExtension3 fsa = (IFileSystemAccessExtension3) fileSystemAccess;
+    URI uri = resource.getURI();
+    Runnable storeTask = storageFacade instanceof DirectLinkingResourceStorageFacade facade ? facade.prepareSaveResource(storageResource, fsa) : null;
+    if (storeTask == null) {
+      if (runBinaryStorageTask(uri, () -> storageFacade.saveResource(storageResource, fsa))) {
+        buildData.getSourceLevelURICache().getSources().remove(uri);
       }
-    } catch (WrappedException ex) {
-      LOGGER.error(FAILED_TO_SAVE_BINARY_LOG, resource.getURI(), ex.exception());
-
-      // CHECKSTYLE:OFF
-    } catch (Throwable ex) {
-      // CHECKSTYLE:ON
-      LOGGER.error(FAILED_TO_SAVE_BINARY_LOG, resource.getURI(), ex);
+      return;
     }
+
+    binaryStorageSources = buildData.getSourceLevelURICache().getSources();
+    Queue<URI> storedUris = storedBinaryResources;
+    int currentQueueSize = binaryStorageExecutor.getQueue().size();
+    if (currentQueueSize > binaryStorageHighWaterMark) {
+      binaryStorageHighWaterMark = currentQueueSize;
+      hwmTimeStamp = LocalTime.now();
+    }
+    binaryStorageExecutor.execute(() -> {
+      if (runBinaryStorageTask(uri, storeTask)) {
+        storedUris.add(uri);
+      }
+    });
   }
 
   /**
@@ -881,6 +934,11 @@ public class MonitoredClusteringBuilderState extends ClusteringBuilderState
       LOGGER.warn("Interrupted waiting for binaryStorageExecutor shutdown, terminating. Had {} queued / {} active before interrupt; now have {} / {}", prevQueuedTaskCount, prevActiveTaskCount, binaryStorageExecutor.getQueue().size(), binaryStorageExecutor.getActiveCount());
       terminateBinaryStorageExecutor();
     }
+
+    removeStoredBinaryResourcesFromSources();
+    // tasks still running after a forced termination add to the old queue, which no longer affects the sources
+    storedBinaryResources = new ConcurrentLinkedQueue<>();
+    binaryStorageSources = null;
 
     // Be ready to accept additional work
     binaryStorageExecutor = makeBinaryStorageExecutor();
