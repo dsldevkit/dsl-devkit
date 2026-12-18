@@ -166,18 +166,26 @@ CI fails with "Only qualifier changed" when a published bundle or feature differ
 
 ## GitHub attribution
 
-End every AI-assisted GitHub contribution in this repository with the same
-plain-text footer format, `Assisted-by: <tool>:<model-id>`. This applies to
-issue and pull request descriptions, review summaries, individual inline
-comments, discussion posts and replies. Include the footer on each item even
-when submitting several comments in one review.
+End every AI-assisted contribution with a plain-text footer in the form
+`Assisted-by: <agent>:<model-version>`. This format follows the
+[Linux kernel 7.2 attribution convention](https://docs.kernel.org/7.2/process/coding-assistants.html#attribution).
 
-Use the tool and model that assisted with the contribution. For Codex with
-Astra 6.3, use this exact line:
+In this repository, include the footer in commit messages, issue and pull
+request descriptions, review summaries, individual inline comments, discussion
+posts and replies. Give each comment its own footer even when submitting
+several comments in one review.
+
+The following examples show the agent names for Codex, Claude Code and
+GitHub Copilot, respectively.
 
 ```text
 Assisted-by: Codex:gpt-6.3-astra
+Assisted-by: Claude:claude-opus-5-5
+Assisted-by: Copilot:claude-opus-5-5
 ```
+
+Use the actual agent and model identifier. If the model is unknown, omit
+the second colon and the model identifier, e.g. `Assisted-by: Copilot`.
 
 Leave one blank line before the footer. Use no Markdown styling, code fences,
 separator or trailing punctuation in the posted text. When editing an existing
