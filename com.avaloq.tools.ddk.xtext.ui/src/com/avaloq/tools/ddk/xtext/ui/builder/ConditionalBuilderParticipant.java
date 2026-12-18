@@ -8,7 +8,7 @@
  * Contributors:
  *     Avaloq Group AG - initial API and implementation
  *******************************************************************************/
-package com.avaloq.tools.ddk.xtext.builder;
+package com.avaloq.tools.ddk.xtext.ui.builder;
 
 import org.eclipse.xtext.builder.BuilderParticipant;
 import org.eclipse.xtext.resource.IResourceDescription.Delta;
