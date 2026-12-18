@@ -164,6 +164,25 @@ CI fails with "Only qualifier changed" when a published bundle or feature differ
 ./mvnw -f ./ddk-parent/pom.xml -pl :ddk-target,:com.avaloq.tools.ddk.runtime.feature,:com.avaloq.tools.ddk.feature,:ddk-repository -am -T 3C -DskipTests verify
 ```
 
+## GitHub attribution
+
+End every AI-assisted GitHub contribution in this repository with the same
+plain-text footer format, `Assisted-by: <tool>:<model-id>`. This applies to
+issue and pull request descriptions, review summaries, individual inline
+comments, discussion posts and replies. Include the footer on each item even
+when submitting several comments in one review.
+
+Use the tool and model that assisted with the contribution. For Codex with
+Astra 6.3, use this exact line:
+
+```text
+Assisted-by: Codex:gpt-6.3-astra
+```
+
+Leave one blank line before the footer. Use no Markdown styling, code fences,
+separator or trailing punctuation in the posted text. When editing an existing
+contribution, preserve its attribution and avoid duplicate footers.
+
 ## CI/CD
 
 - **Platform**: GitHub Actions
