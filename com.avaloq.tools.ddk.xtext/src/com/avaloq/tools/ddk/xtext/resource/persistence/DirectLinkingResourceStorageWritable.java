@@ -20,6 +20,7 @@ import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.Deque;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.zip.ZipEntry;
@@ -62,68 +63,55 @@ public class DirectLinkingResourceStorageWritable extends ResourceStorageWritabl
     this.splitContents = splitContents;
   }
 
+  @FunctionalInterface
+  interface EntryWriter {
+    void write(OutputStream out) throws IOException;
+  }
+
+  @FunctionalInterface
+  interface EntrySink {
+    void write(String name, EntryWriter writer) throws IOException;
+  }
+
   @Override
   protected void writeEntries(final StorageAwareResource resource, final ZipOutputStream zipOut) {
     BufferedOutputStream bufferedOutput = new BufferedOutputStream(zipOut);
-    try {
-      // 1. resource contents
-      if (!splitContents) {
-        zipOut.putNextEntry(new ZipEntry("emf-contents")); //$NON-NLS-1$
-        try {
-          writeContents(resource, bufferedOutput);
-        } finally {
-          bufferedOutput.flush();
-          zipOut.closeEntry();
-        }
-      } else {
-        zipOut.putNextEntry(new ZipEntry("emf-ast")); //$NON-NLS-1$
-        try {
-          writeSelectedContents(resource, bufferedOutput, 0, 1);
-        } finally {
-          bufferedOutput.flush();
-          zipOut.closeEntry();
-        }
-        zipOut.putNextEntry(new ZipEntry("emf-other-contents")); //$NON-NLS-1$
-        try {
-          writeSelectedContents(resource, bufferedOutput, 1, Integer.MAX_VALUE);
-        } finally {
-          bufferedOutput.flush();
-          zipOut.closeEntry();
-        }
-      }
-
-      // 2. associations adapter
-      zipOut.putNextEntry(new ZipEntry("associations")); //$NON-NLS-1$
+    writeEntriesTo(resource, (name, writer) -> {
+      zipOut.putNextEntry(new ZipEntry(name));
       try {
-        writeAssociationsAdapter(resource, bufferedOutput);
+        writer.write(bufferedOutput);
       } finally {
         bufferedOutput.flush();
         zipOut.closeEntry();
       }
+    });
+  }
+
+  void writeEntriesTo(final StorageAwareResource resource, final EntrySink sink) {
+    try {
+      // 1. resource contents
+      if (!splitContents) {
+        sink.write("emf-contents", out -> writeContents(resource, out)); //$NON-NLS-1$
+      } else {
+        sink.write("emf-ast", out -> writeSelectedContents(resource, out, 0, 1)); //$NON-NLS-1$
+        sink.write("emf-other-contents", out -> writeSelectedContents(resource, out, 1, Integer.MAX_VALUE)); //$NON-NLS-1$
+      }
+
+      // 2. associations adapter
+      sink.write("associations", out -> writeAssociationsAdapter(resource, out)); //$NON-NLS-1$
 
       // 3. node model
       if (storeNodeModel) {
-        zipOut.putNextEntry(new ZipEntry("source")); //$NON-NLS-1$
-        try {
+        sink.write("source", output -> { //$NON-NLS-1$
           if (resource.getParseResult() != null) {
             StringReader in = new StringReader(resource.getParseResult().getRootNode().getText());
-            OutputStreamWriter out = new OutputStreamWriter(bufferedOutput, StandardCharsets.UTF_8);
+            OutputStreamWriter out = new OutputStreamWriter(output, StandardCharsets.UTF_8);
             CharStreams.copy(in, out);
             in.close();
             out.flush();
           }
-        } finally {
-          bufferedOutput.flush();
-          zipOut.closeEntry();
-        }
-
-        zipOut.putNextEntry(new ZipEntry("node-model")); //$NON-NLS-1$
-        try {
-          writeNodeModel(resource, bufferedOutput);
-        } finally {
-          bufferedOutput.flush();
-          zipOut.closeEntry();
-        }
+        });
+        sink.write("node-model", out -> writeNodeModel(resource, out)); //$NON-NLS-1$
       }
     } catch (IOException e) {
       throw new WrappedException(e);
@@ -197,6 +185,7 @@ public class DirectLinkingResourceStorageWritable extends ResourceStorageWritabl
 
   private class SelectiveObjectOutputStream extends BinaryResourceImpl.EObjectOutputStream {
     private final StorageAwareResource storageAwareResource;
+    private final Map<URI, InternalEObject> externalObjectsByUri = new HashMap<>();
 
     SelectiveObjectOutputStream(final StorageAwareResource storageAwareResource, final OutputStream outputStream, final Map<?, ?> options) throws IOException {
       super(outputStream, options);
@@ -213,9 +202,36 @@ public class DirectLinkingResourceStorageWritable extends ResourceStorageWritabl
 
     @Override
     public void saveEObject(final InternalEObject internalEObject, final BinaryResourceImpl.EObjectOutputStream.Check check) throws IOException {
-      beforeSaveEObject(internalEObject, this);
-      super.saveEObject(internalEObject, check);
-      handleSaveEObject(internalEObject, this);
+      InternalEObject toSave = canonicalExternalObject(internalEObject);
+      beforeSaveEObject(toSave, this);
+      super.saveEObject(toSave, check);
+      handleSaveEObject(toSave, this);
+    }
+
+    /**
+     * Returns the instance to write for the given object: for an object outside the resource being written (a proxy or an object of another resource),
+     * the first instance written with the same URI, so that the URI is written once and all further references to it are back-references.
+     * <p>
+     * {@link BinaryResourceImpl.EObjectOutputStream} writes an object once per instance. A reference to another resource holds either its own proxy or,
+     * once resolved, the (shared) target object; which references are resolved when the resource is stored depends on what was linked before, so without
+     * this the stored bytes would depend on the build order although the model is the same.
+     * </p>
+     *
+     * @param object
+     *          the object about to be written, must not be {@code null}
+     * @return the instance to write, never {@code null}
+     */
+    private InternalEObject canonicalExternalObject(final InternalEObject object) {
+      if (object.eIsProxy() || object.eResource() != resource) {
+        URI uri = object.eIsProxy() ? object.eProxyURI() : EcoreUtil.getURI(object);
+        if (uri != null) {
+          InternalEObject first = externalObjectsByUri.putIfAbsent(uri, object);
+          if (first != null && first.eClass() == object.eClass()) {
+            return first;
+          }
+        }
+      }
+      return object;
     }
 
     void saveSelectedResourceContents(final Resource resource, final int startIndex, final int objCount) throws IOException {
@@ -235,6 +251,27 @@ public class DirectLinkingResourceStorageWritable extends ResourceStorageWritabl
       }
     }
 
+  }
+
+  /**
+   * Writes all contents of the resource, in the same format as {@link ResourceStorageWritable#writeContents(StorageAwareResource, OutputStream)}, but
+   * writing every object of another resource once per URI (see {@link SelectiveObjectOutputStream}).
+   *
+   * @param storageAwareResource
+   *          the resource whose contents are written
+   * @param outputStream
+   *          the output stream to write to
+   * @throws IOException
+   *           if writing fails
+   */
+  @Override
+  protected void writeContents(final StorageAwareResource storageAwareResource, final OutputStream outputStream) throws IOException {
+    SelectiveObjectOutputStream out = new SelectiveObjectOutputStream(storageAwareResource, outputStream, Collections.emptyMap());
+    try {
+      out.saveResource(storageAwareResource);
+    } finally {
+      out.flush();
+    }
   }
 
   /**
