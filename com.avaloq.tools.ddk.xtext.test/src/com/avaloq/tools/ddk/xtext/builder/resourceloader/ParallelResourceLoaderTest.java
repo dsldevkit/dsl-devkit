@@ -14,6 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -453,6 +454,33 @@ public class ParallelResourceLoaderTest {
     }
   }
 
+  @Test
+  public void workerGetsTheParentSourceLevelUris() {
+    ResourceSet parent = new XtextResourceSet();
+    SourceLevelURIsAdapter.setSourceLevelUris(parent, Set.of(SLOW_URI));
+
+    ResourceSet worker = workerResourceSet(parent, XtextResourceSet::new);
+
+    assertEquals(Set.of(SLOW_URI), SourceLevelURIsAdapter.findInstalledAdapter(worker).getSourceLevelURIs(), "workers must load the same resources from source as the parent");
+  }
+
+  @Test
+  public void workerOfAParentWithoutSourceLevelUrisHasNone() {
+    ResourceSet worker = workerResourceSet(new XtextResourceSet(), XtextResourceSet::new);
+
+    assertNull(SourceLevelURIsAdapter.findInstalledAdapter(worker), "without source level URIs the worker loads from source, as the parent does");
+  }
+
+  @Test
+  public void workerOfAParentWithUnsetSourceLevelUrisHasNone() {
+    ResourceSet parent = new XtextResourceSet();
+    SourceLevelURIsAdapter unset = mock(SourceLevelURIsAdapter.class);
+    when(unset.getSourceLevelURIs()).thenReturn(null);
+    parent.eAdapters().add(unset);
+
+    assertNull(SourceLevelURIsAdapter.findInstalledAdapter(workerResourceSet(parent, XtextResourceSet::new)), "an adapter without URIs must not fail the load operation");
+  }
+
   /**
    * Loads one resource and returns the resource set of the worker that loaded it.
    *
@@ -464,7 +492,7 @@ public class ParallelResourceLoaderTest {
    */
   private static ResourceSet workerResourceSet(final ResourceSet parent, final Supplier<ResourceSet> workerResourceSets) {
     AtomicReference<ResourceSet> worker = new AtomicReference<>();
-    LoadOperation operation = load(parent, workerResourceSets, List.of(SLOW_URI), -1, GENEROUS_TIMEOUT_MILLIS, (uri, localResourceSet) -> {
+    LoadOperation operation = loadAsIs(parent, workerResourceSets, List.of(SLOW_URI), -1, 1, GENEROUS_TIMEOUT_MILLIS, (uri, localResourceSet) -> {
       worker.set(localResourceSet);
       return new ResourceImpl(uri);
     });
@@ -497,12 +525,16 @@ public class ParallelResourceLoaderTest {
   }
 
   private static LoadOperation load(final ResourceSet parent, final Supplier<ResourceSet> workerResourceSets, final List<URI> uris, final int queueSize, final int nThreads, final long timeoutMillis, final BiFunction<URI, ResourceSet, Resource> loadFunction) {
+    SourceLevelURIsAdapter.setSourceLevelUris(parent, Collections.emptySet());
+    return loadAsIs(parent, workerResourceSets, uris, queueSize, nThreads, timeoutMillis, loadFunction);
+  }
+
+  private static LoadOperation loadAsIs(final ResourceSet parent, final Supplier<ResourceSet> workerResourceSets, final List<URI> uris, final int queueSize, final int nThreads, final long timeoutMillis, final BiFunction<URI, ResourceSet, Resource> loadFunction) {
     ParallelResourceLoader loader = new TestLoader(resourceSetProvider(workerResourceSets), nThreads, queueSize, loadFunction);
     IResourceServiceProvider.Registry registry = mock(IResourceServiceProvider.Registry.class);
     Guice.createInjector(binder -> binder.bind(IResourceServiceProvider.Registry.class).toInstance(registry)).injectMembers(loader);
     loader.setTimeout(timeoutMillis, TimeUnit.MILLISECONDS);
 
-    SourceLevelURIsAdapter.setSourceLevelUris(parent, Collections.emptySet());
     LoadOperation operation = loader.create(parent, null);
     operation.load(uris);
     return operation;
