@@ -1,0 +1,5 @@
+# The Dockerfile copies nothing from the build context, so send none of it.
+# This file applies whichever context the image is built from: building with
+# `-f docker/Dockerfile .` from the repository root would otherwise upload the
+# whole checkout, .git and build output included.
+*
