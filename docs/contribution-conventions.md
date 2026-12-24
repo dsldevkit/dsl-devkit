@@ -17,10 +17,10 @@ Choose the type that best describes the change.
 | `refactor` | Restructuring code while preserving behaviour |
 | `test` | Tests and test infrastructure |
 | `docs` | Documentation and agent instructions |
-| `build` | Dependencies, Maven, Tycho and releases |
+| `build` | Maven, Tycho, the target platform and releases |
 | `ci` | GitHub Actions and CI configuration |
 | `style` | Formatting-only changes |
-| `chore` | Other repository maintenance |
+| `chore` | Other repository maintenance, with `chore(deps)` for routine dependency updates |
 | `revert` | Reverting a previous change |
 
 Use a scope when it helps readers identify the affected component. Look at
@@ -42,9 +42,11 @@ recent changes to the same files for established names. Examples include
 
 Explain what changes, why it matters and how you verified it. Describe the
 observable behaviour and any design decisions a reviewer needs to understand.
-Link the associated issue as described in [CONTRIBUTING.md](../CONTRIBUTING.md).
+If there is an associated issue, link it with `Fixes #<number>`.
+[CONTRIBUTING.md](../CONTRIBUTING.md) says when an issue is required.
 Mention dependencies on other pull requests and relevant version changes.
-Report only checks you ran and flag any gaps in verification.
+Report only checks you ran and flag any gaps in verification. The examples
+below leave out the [attribution footer](#ai-attribution).
 
 ### Small change
 
@@ -63,21 +65,21 @@ For a more involved fix, use headings to help reviewers follow the
 failure, its cause and the evidence for the fix. This example describes
 `fix(check): record names looked up through the type scope cache`.
 
-> **Problem**
+> ## Problem
 >
 > When the first lookup happens outside linking, later lookups can miss
 > entries in the resource's imported names.
 >
-> **Cause**
+> ## Cause
 >
 > The cached scope retains the first lookup's wrapper configuration.
 >
-> **Solution**
+> ## Solution
 >
 > Cache the underlying scope and apply the imported-names wrapper for
 > each lookup.
 >
-> **Tests**
+> ## Tests
 >
 > Three tests cover the lookup order. Two fail without the fix.
 

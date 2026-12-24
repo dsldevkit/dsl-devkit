@@ -8,15 +8,16 @@ and plugin configuration. [ddk-target](../ddk-target/) defines the Eclipse
 target platform and [ddk-repository](../ddk-repository/) builds the p2 site.
 
 See the [build commands](../AGENTS.md#build-commands) for the full build.
-For a focused build, select a module by artifact ID. Include `-am` to build
-its reactor dependencies when needed.
+For a focused build, select modules by artifact ID. Always include
+`:ddk-target`, which `-am` does not add, and use `-am` to build the reactor
+dependencies of the selected modules.
 
 ```bash
 # Compile and verify a single bundle
-./mvnw clean verify -f ./ddk-parent/pom.xml -pl :com.avaloq.tools.ddk.xtext
+./mvnw clean verify -f ./ddk-parent/pom.xml -pl :ddk-target,:com.avaloq.tools.ddk.xtext -am
 
 # Run one test bundle in a Linux environment with a virtual display
-xvfb-run ./mvnw verify -f ./ddk-parent/pom.xml -pl :com.avaloq.tools.ddk.xtext.test
+xvfb-run ./mvnw verify -f ./ddk-parent/pom.xml -pl :ddk-target,:com.avaloq.tools.ddk.xtext.test -am
 
 # Native Windows build
 mvnw.cmd clean verify -f ./ddk-parent/pom.xml
@@ -59,13 +60,16 @@ flag out of shared launch files because other platforms reject it.
 ## Versioning
 
 Before changing or reviewing a published bundle, determine its version in
-the latest release. A changed bundle that differs only in its qualifier
-fails the CI baseline comparison against `p2/releases/latest`. CI does not
-check whether the size of the bump matches the API change.
+the latest release. A changed bundle or feature that keeps its released
+version fails the CI baseline comparison against `p2/releases/latest` with
+"Only qualifier changed". CI does not check whether the size of the bump
+matches the API change, so reviewers must. A bundle is bumped at most once
+per level between releases, not once per PR. Do not ask for a bump beyond
+the target described below.
 
-1. Check the latest release tag reachable from an up-to-date `master`
-   with `git tag --list 'v*' --merged master --sort=-version:refname`.
-   Inspect the highest release with
+1. After `git fetch --tags origin`, find the latest release with
+   `git tag --list 'v*' --merged origin/master --sort=-version:refname`.
+   Inspect the first tag listed with
    `git show <tag>:<bundle>/META-INF/MANIFEST.MF`.
 2. Check feature membership. Published bundles include `test.core`,
    `test.ui` and `xtext.test.core`. Changes confined to workflows,
@@ -86,9 +90,10 @@ Public API includes public and protected members of exported, non-internal
 packages. For example, if a fix already bumped 17.4.9 to 17.4.10, a second
 fix keeps 17.4.10 and a new API requires 17.5.0.
 
-If a published bundle changes and both features still use the released
-version, bump both to the next patch in `feature.xml` and `pom.xml` under
-`com.avaloq.tools.ddk.feature` and `com.avaloq.tools.ddk.runtime.feature`.
+If a published bundle or a feature changes and both features still use the
+released version, bump both to the next patch in `feature.xml` and
+`pom.xml` under `com.avaloq.tools.ddk.feature` and
+`com.avaloq.tools.ddk.runtime.feature`.
 Update both entries in [category.xml](../ddk-repository/category.xml).
 
 Verify the features and repository together.
@@ -106,6 +111,7 @@ to `master`. For a release, choose a `version_bump` of `patch`, `minor` or
 a PR updating the features, their POMs and the category entries. A maintainer
 may need to approve CI for the bot's PR.
 
-Once the feature versions match on `master`, run
-[release](../.github/workflows/release.yml) with the same inputs to tag
-and publish the release.
+Once the feature versions match on `master` and the snapshot workflow has
+published the head commit, run [release](../.github/workflows/release.yml)
+with the same inputs. It tags that commit and republishes its snapshot as
+the release. It fails if that snapshot is missing.

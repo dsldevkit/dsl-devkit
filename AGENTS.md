@@ -8,9 +8,14 @@ After cloning or pulling changes to `.agents/skills/`, run
 
 - Declare OSGi dependencies in `META-INF/MANIFEST.MF`.
 - Never edit generated files under `src-gen/` or `src-model/` by hand.
-- Register new bundles in [the parent POM](ddk-parent/pom.xml) and include
-  a manifest and `build.properties`.
-- Before changing or reviewing a published bundle, check the
+- Name new bundles `com.avaloq.tools.ddk.<component>`, because CI looks for
+  tests and logs by that prefix. Register them in
+  [the parent POM](ddk-parent/pom.xml) and include a manifest and
+  `build.properties`.
+- Published bundles are those listed in the two `feature.xml` files,
+  including `test.core`, `test.ui` and `xtext.test.core`. CI fails with "Only
+  qualifier changed" if one changes but keeps its released version. Before
+  changing or reviewing one, check the
   [versioning rules](docs/development.md#versioning). Use the strongest
   change since the last release. A bump may already cover this PR.
 
@@ -54,8 +59,9 @@ comments, read and follow the
 [contribution conventions](docs/contribution-conventions.md).
 
 Use Conventional Commits for commit messages and pull request titles.
-Include an `Assisted-by` footer on each AI-assisted contribution, including
-individual review comments.
+End each AI-assisted contribution, including individual review comments, with
+`Assisted-by: <agent>:<model-version>`, for example
+`Assisted-by: Claude:claude-opus-5-5`.
 
 PRs merge through the merge queue on `master`. For release preparation,
 follow the [release instructions](docs/development.md#releases).
