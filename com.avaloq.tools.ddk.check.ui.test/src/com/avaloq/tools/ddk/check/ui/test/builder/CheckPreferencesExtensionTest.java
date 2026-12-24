@@ -64,6 +64,8 @@ public class CheckPreferencesExtensionTest {
   private static final String NO_UPDATE_REQUIRED = "no update required";
   private static final String UPDATE_REQUIRED = "update required";
   private static final String ONLY_INITIALIZER = "only the initializer";
+  private static final String SCOPE_KEPT = "scope kept";
+  private static final String INITIALIZER_CLASS_SET = "initializer class set";
 
   private CheckCatalog catalog;
   private IPluginModelBase pluginModel;
@@ -89,13 +91,13 @@ public class CheckPreferencesExtensionTest {
   }
 
   /**
-   * Without the check configuration scope class, the extension has only the initializer, and needs no update.
+   * For a catalog outside the workspace, the extension has only the initializer, and needs no update.
    *
    * @throws CoreException
    *           core exception
    */
   @Test
-  public void testCreateExtensionWithoutScope() throws CoreException {
+  public void testNoScopeForCatalogOutsideWorkspace() throws CoreException {
     IPluginExtension extension = preferencesUtil.addExtensionToPluginBase(pluginModel, catalog, ExtensionType.PREFERENCE_INITIALIZER, null);
     assertEquals(1, extension.getChildCount(), ONLY_INITIALIZER);
     assertEquals(INITIALIZER, extension.getChildren()[0].getName(), "initializer element");
@@ -122,7 +124,7 @@ public class CheckPreferencesExtensionTest {
     assertTrue(preferencesUtil.isExtensionUpdateRequired(catalog, extension, elements(extension)), UPDATE_REQUIRED);
     preferencesUtil.updateExtension(catalog, extension);
     assertEquals(2, extension.getChildCount(), "both elements kept");
-    assertEquals(SCOPE, extension.getChildren()[0].getName(), "scope kept");
+    assertEquals(SCOPE, extension.getChildren()[0].getName(), SCOPE_KEPT);
     assertEquals(SCOPE_NAME, ((IPluginElement) extension.getChildren()[0]).getAttribute(NAME).getValue(), "scope name kept");
     assertEquals(INITIALIZER, extension.getChildren()[1].getName(), "initializer kept");
     assertEquals(initializerClass, ((IPluginElement) extension.getChildren()[1]).getAttribute(CLASS).getValue(), "initializer class updated");
@@ -146,7 +148,61 @@ public class CheckPreferencesExtensionTest {
     assertTrue(preferencesUtil.isExtensionUpdateRequired(catalog, extension, elements(extension)), UPDATE_REQUIRED);
     preferencesUtil.updateExtension(catalog, extension);
     assertEquals(1, extension.getChildCount(), ONLY_INITIALIZER);
-    assertEquals(initializerClass, ((IPluginElement) extension.getChildren()[0]).getAttribute(CLASS).getValue(), "initializer class set");
+    assertEquals(initializerClass, ((IPluginElement) extension.getChildren()[0]).getAttribute(CLASS).getValue(), INITIALIZER_CLASS_SET);
+  }
+
+  /**
+   * A missing initializer is added by an update, which leaves the existing scope alone.
+   *
+   * @throws CoreException
+   *           core exception
+   */
+  @Test
+  public void testMissingInitializerIsAdded() throws CoreException {
+    IPluginExtension extension = preferencesUtil.addExtensionToPluginBase(pluginModel, catalog, ExtensionType.PREFERENCE_INITIALIZER, null);
+    IPluginElement initializer = (IPluginElement) extension.getChildren()[0];
+    final String initializerClass = initializer.getAttribute(CLASS).getValue();
+    extension.remove(initializer);
+    extension.add(scopeElement(extension));
+    assertTrue(preferencesUtil.isExtensionUpdateRequired(catalog, extension, elements(extension)), UPDATE_REQUIRED);
+
+    preferencesUtil.updateExtension(catalog, extension);
+    assertEquals(2, extension.getChildCount(), "scope and initializer");
+    assertEquals(SCOPE_NAME, ((IPluginElement) extension.getChildren()[0]).getAttribute(NAME).getValue(), SCOPE_KEPT);
+    assertEquals(INITIALIZER, extension.getChildren()[1].getName(), "initializer added");
+    assertEquals(initializerClass, ((IPluginElement) extension.getChildren()[1]).getAttribute(CLASS).getValue(), INITIALIZER_CLASS_SET);
+    assertFalse(preferencesUtil.isExtensionUpdateRequired(catalog, extension, elements(extension)), NO_UPDATE_REQUIRED);
+  }
+
+  /**
+   * In a Java project without the check configuration scope class, the extension does not declare the scope but keeps an existing one. Once the class is on the
+   * build path, a missing scope requires an update.
+   *
+   * @throws Exception
+   *           if the project cannot be set up
+   */
+  @Test
+  public void testScopeFollowsBuildPathOfProject() throws Exception { // NOPMD SignatureDeclareThrowsException
+    IJavaProject project = JavaProjectSetupUtil.createJavaProject(SCOPE_PROJECT);
+    try {
+      CheckCatalog projectCatalog = parseInScopeProject();
+      IPluginExtension extension = preferencesUtil.addExtensionToPluginBase(pluginModel, projectCatalog, ExtensionType.PREFERENCE_INITIALIZER, null);
+      assertEquals(1, extension.getChildCount(), ONLY_INITIALIZER);
+      assertEquals(INITIALIZER, extension.getChildren()[0].getName(), "initializer element without the class");
+      assertFalse(preferencesUtil.isExtensionUpdateRequired(projectCatalog, extension, elements(extension)), NO_UPDATE_REQUIRED);
+
+      IPluginElement existingScope = scopeElement(extension);
+      extension.add(existingScope);
+      assertFalse(preferencesUtil.isExtensionUpdateRequired(projectCatalog, extension, elements(extension)), NO_UPDATE_REQUIRED);
+      preferencesUtil.updateExtension(projectCatalog, extension);
+      assertEquals(2, extension.getChildCount(), "existing scope kept without the class");
+      extension.remove(existingScope);
+
+      IResourcesSetupUtil.createFile(SCOPE_CLASS_FILE, SCOPE_CLASS);
+      assertTrue(preferencesUtil.isExtensionUpdateRequired(projectCatalog, extension, elements(extension)), UPDATE_REQUIRED);
+    } finally {
+      project.getProject().delete(true, true, null);
+    }
   }
 
   /**
@@ -160,7 +216,7 @@ public class CheckPreferencesExtensionTest {
     IJavaProject project = JavaProjectSetupUtil.createJavaProject(SCOPE_PROJECT);
     try {
       IResourcesSetupUtil.createFile(SCOPE_CLASS_FILE, SCOPE_CLASS);
-      CheckCatalog scoped = parser.parse(CATALOG, URI.createPlatformResourceURI(SCOPE_PROJECT + "/src/com/test/c.check", true), resourceSetProvider.get());
+      CheckCatalog scoped = parseInScopeProject();
       IPluginExtension extension = preferencesUtil.addExtensionToPluginBase(pluginModel, scoped, ExtensionType.PREFERENCE_INITIALIZER, null);
       assertEquals(2, extension.getChildCount(), "initializer and scope");
       assertEquals(SCOPE, extension.getChildren()[1].getName(), "scope element");
@@ -175,6 +231,10 @@ public class CheckPreferencesExtensionTest {
     } finally {
       project.getProject().delete(true, true, null);
     }
+  }
+
+  private CheckCatalog parseInScopeProject() throws Exception { // NOPMD SignatureDeclareThrowsException
+    return parser.parse(CATALOG, URI.createPlatformResourceURI(SCOPE_PROJECT + "/src/com/test/c.check", true), resourceSetProvider.get());
   }
 
   private static IPluginElement scopeElement(final IPluginExtension extension) throws CoreException {
