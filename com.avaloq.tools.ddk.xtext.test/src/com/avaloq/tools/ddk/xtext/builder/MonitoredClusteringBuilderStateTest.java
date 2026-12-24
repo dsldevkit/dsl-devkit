@@ -13,6 +13,7 @@ package com.avaloq.tools.ddk.xtext.builder;
 import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -45,6 +46,7 @@ import org.eclipse.xtext.resource.IResourceDescription;
 import org.eclipse.xtext.resource.IResourceDescription.Delta;
 import org.eclipse.xtext.resource.IResourceDescription.Event;
 import org.eclipse.xtext.resource.IResourceDescriptions;
+import org.eclipse.xtext.resource.IResourceServiceProvider;
 import org.eclipse.xtext.ui.resource.IStorage2UriMapper;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
@@ -77,7 +79,8 @@ import com.google.inject.Singleton;
  * <p>
  * The language has the resource, the resource description manager and the deltas of Xtext; one test gives it the resource description manager of DDK. What
  * the builder state does for a language with the resource and the fingerprints of DDK ({@code LazyLinkingResource2}, {@code IFingerprintComputer}) and for a
- * target platform with stores is not pinned here.
+ * target platform with stores is not pinned here. Neither are resources that fail to load, pending deltas, and the separate queues of several projects: all
+ * sources share one queue.
  * </p>
  */
 @SuppressWarnings({"restriction", "nls"})
@@ -106,6 +109,8 @@ public class MonitoredClusteringBuilderStateTest {
   private static final String ROLLBACK = "rollback";
   private static final List<String> BUILD_TRANSACTION = List.of(BEGIN, FLUSH, FLUSH, COMMIT);
   private static final List<String> CLEAN_TRANSACTION = List.of(BEGIN, COMMIT);
+
+  private static final String INDEX_KEPT = "the index keeps the entries it had before the build";
 
   /** Tag of the tests whose language has the resource description manager of DDK. */
   private static final String DDK_MANAGER = "ddk-manager";
@@ -321,13 +326,30 @@ public class MonitoredClusteringBuilderStateTest {
 
   @Test
   public void deletedSourceLeavesTheIndexAndRebuildsItsReferrers() {
-    assertDeletionRebuildsTheReferrer();
+    Delta deleted = assertDeletionRebuildsTheReferrer();
+
+    assertEquals(Set.of(BETA_TWO), names(deleted.getOld()));
   }
 
   @Test
   @Tag(DDK_MANAGER)
   public void deletedSourceRebuildsItsReferrersThroughTheBulkQueryOfDdk() {
-    assertDeletionRebuildsTheReferrer();
+    // the builder state looks up the manager of an old description in the global registry, not in the injected one
+    Map<String, Object> globalProviders = IResourceServiceProvider.Registry.INSTANCE.getExtensionToFactoryMap();
+    Object languageProvider = fixture.getLanguage().getRegistry().getExtensionToFactoryMap().get(HeadlessBuilderFixture.FILE_EXTENSION);
+    Object globalProvider = globalProviders.put(HeadlessBuilderFixture.FILE_EXTENSION, languageProvider);
+    try {
+      Delta deleted = assertDeletionRebuildsTheReferrer();
+
+      IResourceDescription old = assertInstanceOf(FingerprintResourceDescription.class, deleted.getOld(), "the old side has only what the invalidation needs");
+      assertEquals(Set.of(object(b, 0)), objectUris(old));
+    } finally {
+      if (globalProvider == null) {
+        globalProviders.remove(HeadlessBuilderFixture.FILE_EXTENSION);
+      } else {
+        globalProviders.put(HeadlessBuilderFixture.FILE_EXTENSION, globalProvider);
+      }
+    }
 
     RecordingCachingManager manager = (RecordingCachingManager) fixture.getLanguage().getInjector().getInstance(IResourceDescription.Manager.class);
     assertAll(() -> assertEquals(List.of(Set.of(a, c, d), Set.of(a, d)), manager.getBulkCandidates(), "the referrer is found by the bulk query of the manager"), //
@@ -416,12 +438,38 @@ public class MonitoredClusteringBuilderStateTest {
 
     assertThrows(OperationCanceledException.class, () -> fixture.build(Set.of(a), Set.of()));
 
-    assertAll(() -> assertEquals(before, descriptions(), "the index keeps the entries it had before the build"), //
+    assertAll(() -> assertEquals(before, descriptions(), INDEX_KEPT), //
         () -> assertEquals(List.of(), events), //
         () -> assertEquals(List.of(BEGIN, FLUSH, FLUSH, ROLLBACK), targetPlatform.getTransactions()), //
         () -> assertEquals(Set.of(a), byUri(markerUpdater.getDeltas()).keySet(), "the markers updated before the cancellation are not taken back"), //
-        () -> assertTrue(fixture.isQueueEmpty()));
+        () -> assertTrue(fixture.isQueueEmpty(), "the only source queued was taken from the queue before the cancellation"));
     assertEquals(Set.of(a, b), byUri(fixture.build(Set.of(a), Set.of())).keySet(), "the next build starts from the index before the cancelled one");
+  }
+
+  /**
+   * The builder state leaves the rest of the queue as it is: restoring the whole queue, as the Xtext builder does with a checkpoint, is up to the caller.
+   */
+  @Test
+  public void cancelledBuildLeavesTheRemainingSourcesInTheQueue() {
+    buildCorpus();
+    fixture.getSources().write(C_FILE, "test linewrap fqn gamma.Drei; fqnref beta.Two;");
+    fixture.getSources().write(D_FILE, "test linewrap fqn delta.Vier;");
+    markerUpdater.cancelOnNextUpdate();
+    Map<URI, IResourceDescription> before = descriptions();
+
+    assertThrows(OperationCanceledException.class, () -> fixture.build(Set.of(c, d), Set.of()));
+
+    Set<URI> processed = byUri(markerUpdater.getDeltas()).keySet();
+    assertAll(() -> assertEquals(1, processed.size(), "the build stops before the second source"), //
+        () -> assertEquals(before, descriptions(), INDEX_KEPT), //
+        () -> assertEquals(List.of(), events), //
+        () -> assertEquals(List.of(BEGIN, FLUSH, FLUSH, ROLLBACK), targetPlatform.getTransactions()), //
+        () -> assertFalse(fixture.isQueueEmpty(), "the second source stays in the queue"));
+
+    Set<URI> remaining = new HashSet<>(Set.of(c, d));
+    remaining.removeAll(processed);
+    assertEquals(remaining, byUri(fixture.build(Set.of(), Set.of())).keySet(), "the next build takes only what is left in the queue");
+    assertTrue(fixture.isQueueEmpty());
   }
 
   @Test
@@ -545,9 +593,11 @@ public class MonitoredClusteringBuilderStateTest {
   }
 
   /**
-   * Builds the corpus, deletes {@code b} and asserts what that build does, which does not depend on the resource description manager of the language.
+   * Builds the corpus, deletes {@code b} and asserts what that build does, as far as it does not depend on the resource description manager of the language.
+   *
+   * @return the delta of {@code b}, whose old side depends on that manager, never {@code null}
    */
-  private void assertDeletionRebuildsTheReferrer() {
+  private Delta assertDeletionRebuildsTheReferrer() {
     buildCorpus();
     Map<URI, IResourceDescription> before = descriptions();
     fixture.getSources().delete(b);
@@ -558,8 +608,7 @@ public class MonitoredClusteringBuilderStateTest {
     assertEquals(Set.of(b, c), deltas.keySet());
     Delta deleted = deltas.get(b);
     Delta referrer = deltas.get(c);
-    assertAll(() -> assertEquals(Set.of(BETA_TWO), names(deleted.getOld())), //
-        () -> assertNull(deleted.getNew()), //
+    assertAll(() -> assertNull(deleted.getNew()), //
         () -> assertTrue(deleted.haveEObjectDescriptionsChanged()), //
         () -> assertEquals(Set.of(GAMMA_THREE), names(referrer.getOld())), //
         () -> assertEquals(Set.of(GAMMA_THREE), names(referrer.getNew())), //
@@ -578,6 +627,7 @@ public class MonitoredClusteringBuilderStateTest {
         () -> assertEquals(Map.of(c, 1), markerUpdater.getErrorCounts(), "the deleted source is not in the resource set"), //
         () -> assertEquals(BUILD_TRANSACTION, targetPlatform.getTransactions()), //
         () -> assertTrue(fixture.isQueueEmpty()));
+    return deleted;
   }
 
   private void clearRecordings() {
@@ -612,6 +662,14 @@ public class MonitoredClusteringBuilderStateTest {
     Set<QualifiedName> result = new HashSet<>();
     for (IEObjectDescription object : description.getExportedObjects()) {
       result.add(object.getName());
+    }
+    return result;
+  }
+
+  private static Set<URI> objectUris(final IResourceDescription description) {
+    Set<URI> result = new HashSet<>();
+    for (IEObjectDescription object : description.getExportedObjects()) {
+      result.add(object.getEObjectURI());
     }
     return result;
   }

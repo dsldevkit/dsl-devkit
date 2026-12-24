@@ -95,7 +95,7 @@ public final class HeadlessBuilderFixture {
   };
   /** {@link ResourceLoaderProviders#getParallelLoader(int)} ignores its argument and derives the degree from the number of processors. */
   private static final int IGNORED_DEGREE = 0;
-  private static final List<String> ENGINE_THREAD_NAMES = List.of("parallel-load-operation-", "binary-storage-executor-", "builder-watchdog");
+  private static final List<String> ENGINE_THREAD_NAMES = List.of("parallel-load-operation-", "binary-storage-executor-");
   private static final long THREAD_END_NANOS = TimeUnit.SECONDS.toNanos(10);
 
   private final InMemorySources sources = new InMemorySources(SOURCE_PROJECT, this::currentReader);
@@ -109,19 +109,16 @@ public final class HeadlessBuilderFixture {
 
   /**
    * Creates a builder state for a language with the bindings of {@link Language}.
-   *
-   * @param overrides
-   *          modules which replace bindings of {@link WorkspacePlaceholdersModule} and {@link EngineModule}, must not be {@code null}
    */
-  public HeadlessBuilderFixture(final Module... overrides) {
-    this(List.of(), overrides);
+  public HeadlessBuilderFixture() {
+    this(List.of());
   }
 
-  private HeadlessBuilderFixture(final List<Module> languageOverrides, final Module... overrides) {
+  private HeadlessBuilderFixture(final List<Module> languageOverrides) {
     language = new Language(sources, languageOverrides.toArray(Module[]::new));
     when(queueStorage2UriMapper.getStorages(any())).thenReturn(List.of());
     engine = new EngineModule(language.getRegistry());
-    injector = Guice.createInjector(Modules.override(placeholders, engine).with(overrides));
+    injector = Guice.createInjector(placeholders, engine);
     builderState = (MonitoredClusteringBuilderState) injector.getInstance(IBuilderState.class);
   }
 
@@ -233,14 +230,14 @@ public final class HeadlessBuilderFixture {
   }
 
   /**
-   * Returns the live threads which carry a name of the build engine: resource loaders, binary storage and watchdogs.
+   * Returns the live threads of the build engine: watchdogs, and those which carry the name of a resource loader or of the binary storage.
    *
    * @return the threads, never {@code null}
    */
   public static Set<Thread> liveEngineThreads() {
     Set<Thread> threads = new HashSet<>();
     for (Thread thread : Thread.getAllStackTraces().keySet()) {
-      if (thread.isAlive() && ENGINE_THREAD_NAMES.stream().anyMatch(thread.getName()::startsWith)) {
+      if (thread.isAlive() && (thread instanceof BuilderWatchdog || ENGINE_THREAD_NAMES.stream().anyMatch(thread.getName()::startsWith))) {
         threads.add(thread);
       }
     }
