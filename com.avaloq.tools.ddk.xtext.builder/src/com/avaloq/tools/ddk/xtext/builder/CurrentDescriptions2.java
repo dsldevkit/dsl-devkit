@@ -43,6 +43,17 @@ public class CurrentDescriptions2 extends CurrentDescriptions implements IResour
   private final IResourceDescriptionsData data;
 
   /**
+   * Recognizes both build indexes while the outer class still bridges to Xtext's builder.
+   *
+   * @param adapter
+   *          candidate resource set adapter
+   * @return whether the adapter advertises a builder index key
+   */
+  private static boolean isBuildIndex(final Adapter adapter) {
+    return adapter.isAdapterForType(CurrentDescriptions2.class) || adapter.isAdapterForType(CurrentDescriptions.class);
+  }
+
+  /**
    * Create a new index based on an old one.
    *
    * @param resourceSet
@@ -133,7 +144,7 @@ public class CurrentDescriptions2 extends CurrentDescriptions implements IResour
       final List<Adapter> adapters = context.eAdapters();
       for (int i = 0; i < adapters.size(); i++) {
         final Adapter adapter = adapters.get(i);
-        if (adapter instanceof IResourceDescriptions && (adapter.isAdapterForType(CurrentDescriptions2.class) || adapter instanceof IResourceDescriptions.IResourceSetAware)) {
+        if (adapter instanceof IResourceDescriptions && isBuildIndex(adapter)) {
           return (IResourceDescriptions) adapter;
         }
       }

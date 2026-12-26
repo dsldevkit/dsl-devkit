@@ -19,6 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.withSettings;
 
 import java.util.List;
 import java.util.Set;
@@ -216,8 +217,35 @@ public class CurrentDescriptions2Test {
     CurrentDescriptions2.ResourceSetAware aware = new CurrentDescriptions2.ResourceSetAware();
     aware.setContext(resourceSet);
 
-    assertInstanceOf(NullResourceDescriptionsData.class, aware.getDelegate(), "an index which neither answers the DDK key nor knows its resource set is not found");
+    assertInstanceOf(NullResourceDescriptionsData.class, aware.getDelegate(), "an index which answers neither builder key is not found");
     assertThrows(IllegalStateException.class, aware::isEmpty, "the resource set has no index of a build");
+  }
+
+  @Test
+  public void testSkipsUnrelatedResourceSetAwareIndex() {
+    ResourceSet resourceSet = new ResourceSetImpl();
+    Adapter unrelated = mock(Adapter.class, withSettings().extraInterfaces(IResourceDescriptions.IResourceSetAware.class));
+    resourceSet.eAdapters().add(unrelated);
+    CurrentDescriptions2 index = new CurrentDescriptions2(resourceSet, new ResourceDescriptionsData(List.of(description)));
+
+    CurrentDescriptions2.ResourceSetAware aware = new CurrentDescriptions2.ResourceSetAware();
+    aware.setContext(resourceSet);
+
+    assertSame(index, aware.getDelegate(), "a resource-set-aware adapter without a builder key must not hide the build index");
+    assertSame(description, aware.getResourceDescription(INDEXED));
+  }
+
+  @Test
+  public void testSkipsUnrelatedIndexBeforeXtextBuild() {
+    ResourceSet resourceSet = new ResourceSetImpl();
+    Adapter unrelated = mock(Adapter.class, withSettings().extraInterfaces(IResourceDescriptions.IResourceSetAware.class));
+    resourceSet.eAdapters().add(unrelated);
+    new CurrentDescriptions(resourceSet, new ResourceDescriptionsData(List.of(description)));
+
+    CurrentDescriptions2.ResourceSetAware aware = new CurrentDescriptions2.ResourceSetAware();
+    aware.setContext(resourceSet);
+
+    assertSame(description, aware.getResourceDescription(INDEXED), "an unrelated index must not hide the Xtext build index");
   }
 
   @Test
