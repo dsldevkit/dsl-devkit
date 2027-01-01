@@ -13,6 +13,8 @@ package com.avaloq.tools.ddk.xtext.resource.persistence;
 
 import java.io.IOException;
 import java.io.OutputStream;
+import java.util.Arrays;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -25,9 +27,9 @@ import org.eclipse.emf.ecore.EStructuralFeature;
 import org.eclipse.emf.ecore.InternalEObject;
 import org.eclipse.emf.ecore.resource.Resource;
 import org.eclipse.emf.ecore.resource.impl.BinaryResourceImpl.EObjectOutputStream;
+import org.eclipse.emf.ecore.util.EcoreEList;
+import org.eclipse.emf.ecore.util.InternalEList;
 import org.eclipse.xtext.linking.lazy.LazyURIEncoder;
-
-import com.google.common.collect.Lists;
 
 
 /**
@@ -39,7 +41,16 @@ class DirectLinkingEObjectOutputStream extends EObjectOutputStream {
 
   static final boolean LOCAL_EOBJECT = true;
 
-  private final List<Integer> list = Lists.newArrayList();
+  /** Minimum number of siblings for which the positions in a containment list are indexed instead of searched linearly. */
+  static final int SIBLING_INDEX_THRESHOLD = 512;
+
+  private static final int INITIAL_PATH_CAPACITY = 16;
+
+  /** Reversed fragment path of the object being written, reused for all objects written to this stream. */
+  private int[] path = new int[INITIAL_PATH_CAPACITY];
+
+  /** Positions of the elements of large containment lists, by list identity; created on first use. */
+  private Map<InternalEList<?>, Map<EObject, Integer>> siblingIndexes;
 
   DirectLinkingEObjectOutputStream(final OutputStream outputStream, final Map<?, ?> options) throws IOException {
     super(outputStream, options);
@@ -88,22 +99,82 @@ class DirectLinkingEObjectOutputStream extends EObjectOutputStream {
    */
   @SuppressWarnings("unchecked")
   private void writeEObjectURIFragmentPath(final EObject obj) throws IOException {
-    list.clear();
+    int size = 0;
     InternalEObject internalEObject = (InternalEObject) obj;
     for (InternalEObject container = internalEObject.eInternalContainer(); container != null; container = internalEObject.eInternalContainer()) {
       EStructuralFeature feature = internalEObject.eContainingFeature();
       if (feature.isMany()) {
-        list.add(((EList<EObject>) container.eGet(feature, false)).indexOf(internalEObject));
+        size = addToPath(size, indexOf((EList<EObject>) container.eGet(feature, false), internalEObject));
       }
-      list.add(container.eClass().getFeatureID(feature));
+      size = addToPath(size, container.eClass().getFeatureID(feature));
       internalEObject = container;
     }
 
-    list.add(internalEObject.eResource().getContents().indexOf(internalEObject));
-    writeCompressedInt(list.size());
-    for (int i = list.size() - 1; i >= 0; i--) {
-      writeCompressedInt(list.get(i));
+    size = addToPath(size, internalEObject.eResource().getContents().indexOf(internalEObject));
+    writeCompressedInt(size);
+    for (int i = size - 1; i >= 0; i--) {
+      writeCompressedInt(path[i]);
     }
+  }
+
+  /**
+   * Appends a segment to the reversed fragment path, growing the path if needed.
+   *
+   * @param size
+   *          number of segments in the path
+   * @param segment
+   *          segment to append
+   * @return new number of segments in the path
+   */
+  private int addToPath(final int size, final int segment) {
+    if (size == path.length) {
+      path = Arrays.copyOf(path, size * 2);
+    }
+    path[size] = segment;
+    return size + 1;
+  }
+
+  /**
+   * Returns the position of the given object in the given containment list. The positions in a list with at least {@link #SIBLING_INDEX_THRESHOLD} elements are
+   * indexed once per stream instead of being searched linearly for every object written. Only {@link EcoreEList}s are indexed, as these are held by their
+   * owner, whereas other lists, such as feature map views, may be created anew on every access.
+   *
+   * @param siblings
+   *          containment list holding the object, must not be {@code null}
+   * @param obj
+   *          object to get the position of, must not be {@code null}
+   * @return position of the object in the list
+   */
+  private int indexOf(final List<EObject> siblings, final EObject obj) {
+    if (siblings instanceof EcoreEList && siblings.size() >= SIBLING_INDEX_THRESHOLD) {
+      InternalEList<?> indexedSiblings = (InternalEList<?>) siblings;
+      if (siblingIndexes == null) {
+        siblingIndexes = new IdentityHashMap<>();
+      }
+      Integer index = siblingIndexes.computeIfAbsent(indexedSiblings, DirectLinkingEObjectOutputStream::createSiblingIndex).get(obj);
+      // the list may have changed since it was indexed
+      if (index != null && index < indexedSiblings.size() && indexedSiblings.basicGet(index) == obj) {
+        return index;
+      }
+    }
+    return siblings.indexOf(obj);
+  }
+
+  /**
+   * Indexes the positions of the elements of the given list without resolving proxies.
+   *
+   * @param siblings
+   *          list to index, must not be {@code null}
+   * @return positions of the elements of the list, never {@code null}
+   */
+  private static Map<EObject, Integer> createSiblingIndex(final InternalEList<?> siblings) {
+    int size = siblings.size();
+    Map<EObject, Integer> index = new IdentityHashMap<>(size);
+    // backwards, so that the first position wins like in List#indexOf should an object occur more than once
+    for (int i = size - 1; i >= 0; i--) {
+      index.put((EObject) siblings.basicGet(i), i);
+    }
+    return index;
   }
 
 }
