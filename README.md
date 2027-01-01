@@ -59,6 +59,8 @@ To generate the documentation of your Check catalogs in a Maven build, see [Gene
 
 To get the same line endings in generated code on every platform, also in the Eclipse IDE, see [Line endings of generated code](docs/generated-code-line-endings.md).
 
+To build, test or release the DDK itself, see [Developing DSL DevKit](docs/development.md).
+
 # Installation
 
 * Take [Eclipse IDE for Java Developers](https://www.eclipse.org/downloads/packages/release/2022-12) (i.e. 2022-12)

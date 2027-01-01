@@ -14,7 +14,8 @@ You will promptly notify project maintainers if you become aware of any facts or
 
 ## Guidelines for Pull Requests
 
-* Provide a good pull request description
+* Follow the [contribution conventions](docs/contribution-conventions.md) for commit messages, pull request titles and descriptions, and AI attribution.
+* See [Developing DSL DevKit](docs/development.md) for builds, tests, version bumps and releases.
 * With the exception of small cleanups and tiny fixes there must be an issue associated with the pull request
 * Java code must be automatically formatted with the Eclipse auto format using the supplied rules
 * Each pull request must be reviewed by at least one code reviewers who is not the author of the pull request
