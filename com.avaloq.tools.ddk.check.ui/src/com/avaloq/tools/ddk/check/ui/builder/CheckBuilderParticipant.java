@@ -33,7 +33,7 @@ import org.eclipse.xtext.util.CancelIndicator;
 
 import com.avaloq.tools.ddk.check.compiler.CheckGeneratorConfig;
 import com.avaloq.tools.ddk.check.compiler.ICheckGeneratorConfigProvider;
-import com.avaloq.tools.ddk.xtext.builder.ConditionalBuilderParticipant;
+import com.avaloq.tools.ddk.xtext.ui.builder.ConditionalBuilderParticipant;
 import com.avaloq.tools.ddk.xtext.ui.util.RuntimeProjectUtil;
 import com.google.inject.Inject;
 

@@ -44,7 +44,7 @@ import com.google.inject.Injector;
 
 
 /**
- * A test class for {@link FormatBuilderParticipant} and com.avaloq.tools.ddk.xtext.ui.builder.AbstractConditionalBuilderParticipant
+ * A test class for {@link FormatBuilderParticipant} and com.avaloq.tools.ddk.xtext.ui.builder.ConditionalBuilderParticipant
  */
 @SuppressWarnings("nls")
 public class FormatBuilderParticipantTest extends AbstractXtextTest {

@@ -8,13 +8,14 @@
  * Contributors:
  *     Avaloq Group AG - initial API and implementation
  *******************************************************************************/
-package com.avaloq.tools.ddk.xtext.builder.layered;
+package com.avaloq.tools.ddk.xtext.ui.builder;
 
 import java.util.Arrays;
 
 import org.eclipse.core.resources.IWorkspace;
 import org.eclipse.xtext.builder.impl.BuildScheduler;
 
+import com.avaloq.tools.ddk.xtext.builder.layered.IXtextBuildTrigger;
 import com.google.inject.Inject;
 
 

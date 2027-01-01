@@ -17,9 +17,9 @@ import org.eclipse.xtext.builder.EclipseResourceFileSystemAccess2;
 import org.eclipse.xtext.resource.IResourceDescription.Delta;
 import org.eclipse.xtext.resource.IResourceServiceProvider;
 
-import com.avaloq.tools.ddk.xtext.builder.ConditionalBuilderParticipant;
 import com.avaloq.tools.ddk.xtext.format.format.FormatConfiguration;
 import com.avaloq.tools.ddk.xtext.format.generator.FormatGenerator;
+import com.avaloq.tools.ddk.xtext.ui.builder.ConditionalBuilderParticipant;
 import com.google.inject.Inject;
 
 
