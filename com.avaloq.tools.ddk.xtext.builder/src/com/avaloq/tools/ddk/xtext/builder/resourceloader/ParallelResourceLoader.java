@@ -198,7 +198,9 @@ public class ParallelResourceLoader extends AbstractResourceLoader {
       final boolean parentIsIndexing = BuildPhases.isIndexing(parent);
       // the resources loaded in the second build phase get the resource-only cache adapter if those of the parent do
       final boolean parentHasPhaseTwoInstaller = ResourceOnlyCacheAdapter.PhaseTwoInstaller.isInstalled(parent);
-      final Set<URI> parentSourceLevelUris = SourceLevelURIsAdapter.findInstalledAdapter(parent).getSourceLevelURIs();
+      // without source level URIs a resource set loads everything from source, which an empty set would turn into loading from storage
+      final SourceLevelURIsAdapter parentSourceLevelUrisAdapter = SourceLevelURIsAdapter.findInstalledAdapter(parent);
+      final Set<URI> parentSourceLevelUris = parentSourceLevelUrisAdapter == null ? null : parentSourceLevelUrisAdapter.getSourceLevelURIs();
       // copied on the calling thread, which keeps changing the parent's options while the workers start
       final Map<Object, Object> inheritedOptions = new HashMap<>(parent.getLoadOptions());
       // we are not loading as part of a build
@@ -215,7 +217,9 @@ public class ParallelResourceLoader extends AbstractResourceLoader {
           if (parentHasPhaseTwoInstaller) {
             ResourceOnlyCacheAdapter.PhaseTwoInstaller.addTo(resourceSet);
           }
-          SourceLevelURIsAdapter.setSourceLevelUrisWithoutCopy(resourceSet, parentSourceLevelUris);
+          if (parentSourceLevelUris != null) {
+            SourceLevelURIsAdapter.setSourceLevelUrisWithoutCopy(resourceSet, parentSourceLevelUris);
+          }
           resourceSet.getLoadOptions().putAll(inheritedOptions);
           if (parentStockUriHandler != null) {
             resourceSet.getLoadOptions().putIfAbsent(XMLResource.OPTION_URI_HANDLER, parentStockUriHandler);
