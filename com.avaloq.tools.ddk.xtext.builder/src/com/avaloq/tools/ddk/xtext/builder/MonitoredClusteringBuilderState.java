@@ -24,6 +24,7 @@ import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.function.Function;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -622,10 +623,7 @@ public class MonitoredClusteringBuilderState extends ClusteringBuilderState
             if (resource != null) {
               resourceSet.getResources().remove(resource);
             }
-            final IResourceDescription oldDescription = getSavedResourceDescription(oldDescriptions, changedURI);
-            if (oldDescription != null) {
-              newDelta = new DefaultResourceDescriptionDelta(oldDescription, null);
-            }
+            newDelta = createLoadFailureDelta(changedURI, toBeDeleted, uri -> getSavedResourceDescription(oldDescriptions, uri));
           } finally {
             traceSet.ended(ResourceLinkingEvent.class);
           }
@@ -1346,6 +1344,25 @@ public class MonitoredClusteringBuilderState extends ClusteringBuilderState
         break;
       }
     }
+  }
+
+  /**
+   * Creates the delta for a resource that could not be loaded.
+   *
+   * @param uri
+   *          the URI of the resource, or {@code null} if it is not known
+   * @param toBeDeleted
+   *          the URIs whose deletion this build has already recorded
+   * @param oldDescriptions
+   *          provides the description a resource had before this build, or {@code null}
+   * @return the delta that removes the resource from the index, or {@code null} if there is nothing to remove or the deletion is already recorded
+   */
+  public static Delta createLoadFailureDelta(final URI uri, final Set<URI> toBeDeleted, final Function<URI, IResourceDescription> oldDescriptions) {
+    if (uri == null || toBeDeleted.contains(uri)) {
+      return null;
+    }
+    final IResourceDescription oldDescription = oldDescriptions.apply(uri);
+    return oldDescription == null ? null : new DefaultResourceDescriptionDelta(oldDescription, null);
   }
 
   /**
