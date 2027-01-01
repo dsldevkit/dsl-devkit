@@ -70,7 +70,7 @@ public abstract class AbstractTest {
 
   private static final String LANGUAGE_VERSION_CACHING_PROPERTY = "com.avaloq.tools.LanguageConfigCaching";
 
-  private static Map<Class<? extends AbstractTest>, TestInformation> testInformationMap = new HashMap<Class<? extends AbstractTest>, TestInformation>();
+  private static final Map<Class<? extends AbstractTest>, TestInformation> TEST_INFORMATION_MAP = new HashMap<Class<? extends AbstractTest>, TestInformation>();
 
   @RegisterExtension
   // CHECKSTYLE:CHECK-OFF Visibility MethodRules cannot be private
@@ -131,9 +131,9 @@ public abstract class AbstractTest {
    */
   @BeforeAll
   public final void setUp() {
-    synchronized (testInformationMap) {
-      if (!testInformationMap.containsKey(this.getClass())) {
-        testInformationMap.put(this.getClass(), new TestInformation());
+    synchronized (TEST_INFORMATION_MAP) {
+      if (!TEST_INFORMATION_MAP.containsKey(this.getClass())) {
+        TEST_INFORMATION_MAP.put(this.getClass(), new TestInformation());
         beforeAllTests();
       }
     }
@@ -144,11 +144,11 @@ public abstract class AbstractTest {
    */
   @AfterAll
   public final void tearDown() {
-    synchronized (testInformationMap) {
+    synchronized (TEST_INFORMATION_MAP) {
       afterAllTests();
       ExtensionRegistryMock.assertUnMocked();
       ServiceMock.assertAllMocksRemoved();
-      testInformationMap.remove(this.getClass());
+      TEST_INFORMATION_MAP.remove(this.getClass());
     }
   }
 
@@ -404,8 +404,8 @@ public abstract class AbstractTest {
    * @return information for the current test class
    */
   protected TestInformation getTestInformation() {
-    synchronized (testInformationMap) {
-      return testInformationMap.get(this.getClass());
+    synchronized (TEST_INFORMATION_MAP) {
+      return TEST_INFORMATION_MAP.get(this.getClass());
     }
   }
 

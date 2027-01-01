@@ -17,10 +17,10 @@ package com.avaloq.tools.ddk.xtext.validation;
 public class DefaultCheckSequencer implements ICheckSequencer {
 
   private static final class SingletonHolder {
-    private static DefaultCheckSequencer instance = new DefaultCheckSequencer();
+    private static final DefaultCheckSequencer INSTANCE = new DefaultCheckSequencer();
 
     static DefaultCheckSequencer get() {
-      return instance;
+      return INSTANCE;
     }
   }
 

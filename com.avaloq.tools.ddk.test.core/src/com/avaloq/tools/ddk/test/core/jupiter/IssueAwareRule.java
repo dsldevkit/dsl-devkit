@@ -54,7 +54,7 @@ public final class IssueAwareRule implements InvocationInterceptor {
   private static final String ERROR_TEST_MUST_FAIL = "The issue test for a not fixed issue must fail:"; //$NON-NLS-1$
   /** The singleton instance, or {@code null} if not cached. */
   private static IssueAwareRule instance;
-  private static Object lock = new Object();
+  private static final Object LOCK = new Object();
 
   /**
    * Creates a new instance of {@link IssueAwareRule}.
@@ -69,7 +69,7 @@ public final class IssueAwareRule implements InvocationInterceptor {
    * @return a shared instance, never {@code null}
    */
   public static IssueAwareRule getInstance() {
-    synchronized (lock) {
+    synchronized (LOCK) {
       if (instance == null) {
         instance = new IssueAwareRule();
       }

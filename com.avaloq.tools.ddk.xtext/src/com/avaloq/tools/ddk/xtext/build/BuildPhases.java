@@ -25,7 +25,7 @@ public final class BuildPhases {
    * This works because we exploit the fact that CompilerPhases is just a utility class that checks for the presence of an
    * adapter of a particular type on the resource set; CompilerPhases itself is stateless.
    */
-  private static CompilerPhases compilerPhases = new CompilerPhases();
+  private static final CompilerPhases COMPILER_PHASES = new CompilerPhases();
 
   /**
    * Announces whether the builder is currently indexing on this resource set.
@@ -36,7 +36,7 @@ public final class BuildPhases {
    *          whether the builder is in the first (indexing) or second (validation & generation) build phase.
    */
   public static void setIndexing(final ResourceSet resourceSet, final boolean isIndexing) {
-    compilerPhases.setIndexing(resourceSet, isIndexing);
+    COMPILER_PHASES.setIndexing(resourceSet, isIndexing);
   }
 
   /**
@@ -47,7 +47,7 @@ public final class BuildPhases {
    * @return {@code true} if the builder is currently indexing on this resource set.
    */
   public static boolean isIndexing(final Notifier context) {
-    return compilerPhases.isIndexing(context);
+    return COMPILER_PHASES.isIndexing(context);
   }
 
   /**

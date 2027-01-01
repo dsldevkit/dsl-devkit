@@ -204,7 +204,7 @@ public class DeployJob extends Job {
       rs.getURIResourceMap().put(uri, resource);
       EcoreUtil.resolveAll(resource);
       CheckConfiguration checkConfig = (CheckConfiguration) resource.getContents().get(0);
-      assert checkConfig != null;
+      assert checkConfig != null : "the check configuration must not be null"; //$NON-NLS-1$
     } catch (IOException e) {
       LOGGER.error(NLS.bind(Messages.DeployJob_ExceptionWhileReadingTheCheckConfigurationFile, uriString), e);
       throw new DeployException(e);

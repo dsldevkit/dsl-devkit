@@ -31,7 +31,7 @@ public final class TestConfiguration {
     // utility class
   }
 
-  private static final String SEPARATOR = System.getProperty("file.separator");
+  private static final String SEPARATOR = File.separator;
   private static final String FILE_NAME = "test.properties";
 
   private static final Properties PROPERTIES = new Properties();

@@ -22,10 +22,10 @@ import org.junit.jupiter.api.Assertions;
  */
 public final class ServiceMock {
   /** Originally registered services, replaced by a mock and restored in the end. */
-  private static Map<Class<?>, Object> originalServices = new HashMap<Class<?>, Object>();
+  private static final Map<Class<?>, Object> ORIGINAL_SERVICES = new HashMap<Class<?>, Object>();
 
   public static Map<Class<?>, Object> getOriginalServices() {
-    return originalServices;
+    return ORIGINAL_SERVICES;
   }
 
   /**
@@ -38,15 +38,15 @@ public final class ServiceMock {
    * @return TRUE if mocked, FALSE otherwise.
    */
   public static <T> boolean isMocked(final Class<T> classToCheck) {
-    return originalServices.containsKey(classToCheck);
+    return ORIGINAL_SERVICES.containsKey(classToCheck);
   }
 
   /**
    * Asserts that all mocked services are unmocked.
    */
   public static void assertAllMocksRemoved() {
-    if (!originalServices.keySet().isEmpty()) {
-      Iterator<Class<?>> iterator = originalServices.keySet().iterator();
+    if (!ORIGINAL_SERVICES.keySet().isEmpty()) {
+      Iterator<Class<?>> iterator = ORIGINAL_SERVICES.keySet().iterator();
       while (iterator.hasNext()) {
         Class<?> clazz = iterator.next();
         Assertions.fail("Service " + clazz.getName() + " is still mocked."); //$NON-NLS-1$//$NON-NLS-2$
