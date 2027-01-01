@@ -109,7 +109,7 @@ public class ProxyModelAssociationsAdapterTest {
     }
   }
 
-  private static StorageAwareResource createStorageAwareResource(final InMemoryStorageFacade facade, final URI uri, final boolean splitContents) {
+  static StorageAwareResource createStorageAwareResource(final DirectLinkingResourceStorageFacade facade, final URI uri, final boolean splitContents) {
     Injector injector = Guice.createInjector(Modules.override(new FormatterTestLanguageRuntimeModule()).with(binder -> {
       binder.bind(AbstractFileSystemAccess2.class).to(InMemoryFileSystemAccess.class);
       binder.bind(ITraceSet.class).to(NullTraceSet.class);
