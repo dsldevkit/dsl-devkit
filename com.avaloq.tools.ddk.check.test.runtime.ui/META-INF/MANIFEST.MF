@@ -14,16 +14,16 @@ Require-Bundle: com.avaloq.tools.ddk.check.test.runtime;visibility:=reexport,
  org.eclipse.xtext.builder,
  org.antlr.runtime,
  org.eclipse.xtext.common.types.ui,
- org.eclipse.xtext.ui.codetemplates.ui,
  org.eclipse.compare,
- com.avaloq.tools.ddk.check.runtime.core
+ com.avaloq.tools.ddk.check.runtime.core,
+ org.eclipse.xtext.ui.codetemplates.ui
 Import-Package: org.apache.commons.logging,
  org.apache.log4j
 Bundle-RequiredExecutionEnvironment: JavaSE-21
-Export-Package: com.avaloq.tools.ddk.check.ui.contentassist.antlr,
- com.avaloq.tools.ddk.check.ui.internal,
- com.avaloq.tools.ddk.check.ui.contentassist,
+Export-Package: com.avaloq.tools.ddk.check.ui.internal,
  com.avaloq.tools.ddk.check.ui.quickfix,
- com.avaloq.tools.ddk.check.ui.contentassist.antlr.internal
+ com.avaloq.tools.ddk.check.ui.contentassist,
+ com.avaloq.tools.ddk.check.ide.contentassist.antlr,
+ com.avaloq.tools.ddk.check.ide.contentassist.antlr.internal
 Bundle-Activator: com.avaloq.tools.ddk.check.ui.internal.TestLanguageActivator
 Automatic-Module-Name: com.avaloq.tools.ddk.check.test.runtime.ui
