@@ -74,8 +74,8 @@ public class MapCache<K, V> implements ICache<K, V>, Map<K, V> {
         cacheBuilder.weigher(new Weigher<K, V>() {
           @Override
           public int weigh(final K key, final V value) {
-            if (value instanceof byte[]) {
-              return ((byte[]) value).length;
+            if (value instanceof byte[] bytes) {
+              return bytes.length;
             }
             throw new IllegalStateException("Using array size is only supported for byte arrays"); //$NON-NLS-1$
           }

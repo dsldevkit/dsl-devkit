@@ -120,7 +120,7 @@ public abstract class AbstractFingerprintComputer implements IFingerprintCompute
 
     @Override
     public boolean equals(final Object other) {
-      return other == this || (other instanceof ExportItem && getKeyAsString().equals(((ExportItem) other).getKeyAsString()));
+      return other == this || (other instanceof ExportItem exportItem && getKeyAsString().equals(exportItem.getKeyAsString()));
     }
 
     @Override
@@ -477,11 +477,11 @@ public abstract class AbstractFingerprintComputer implements IFingerprintCompute
    * @return the fingerprint
    */
   protected ExportItem fingerprintExpr(final Object obj, final EObject context, final FingerprintOrder order, final FingerprintIndirection indirection) {
-    if (obj instanceof EObject) {
+    if (obj instanceof EObject eObject) {
       if (indirection == FingerprintIndirection.INDIRECT) {
-        return fingerprintIndirection((EObject) obj, context, null);
+        return fingerprintIndirection(eObject, context, null);
       } else {
-        return new ExportItem(fingerprintEObject((EObject) obj, context));
+        return new ExportItem(fingerprintEObject(eObject, context));
       }
     }
     if (obj instanceof Iterable) {

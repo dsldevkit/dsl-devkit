@@ -60,11 +60,7 @@ public class AnnotationAwareFollowElementComputer extends FollowElementComputer 
   }
 
   private boolean isKeywordRuleCall(final AbstractElement element) {
-    if (element instanceof RuleCall) {
-      RuleCall ruleCall = (RuleCall) element;
-      return keywordPredicates.isKeywordRule(ruleCall.getRule().getName());
-    }
-    return false;
+    return element instanceof RuleCall ruleCall && keywordPredicates.isKeywordRule(ruleCall.getRule().getName());
   }
 
 }

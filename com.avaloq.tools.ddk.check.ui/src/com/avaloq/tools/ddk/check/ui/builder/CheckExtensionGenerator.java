@@ -446,18 +446,18 @@ class CheckExtensionGenerator {
       IPluginBase base = pluginModel.getPluginBase();
       base.setSchemaVersion(TargetPlatformHelper.getSchemaVersion());
       pluginModel.load();
-      if (object instanceof IEObjectDescription) {
-        manager.removeExtensions((IEObjectDescription) object, pluginModel, monitor); // called when catalog is deleted
-      } else if (object instanceof CheckCatalog) {
-        manager.removeExtensions((CheckCatalog) object, pluginModel, monitor); // called in order to remove extensions in an invalid model
+      if (object instanceof IEObjectDescription description) {
+        manager.removeExtensions(description, pluginModel, monitor); // called when catalog is deleted
+      } else if (object instanceof CheckCatalog catalog) {
+        manager.removeExtensions(catalog, pluginModel, monitor); // called in order to remove extensions in an invalid model
       }
       ModelSaver.saveIfChanged(pluginModel);
     } else {
       modifyPluginXml(file, monitor, pluginModel -> {
-        if (object instanceof IEObjectDescription) {
-          manager.removeExtensions((IEObjectDescription) object, pluginModel, monitor); // called when catalog is deleted
-        } else if (object instanceof CheckCatalog) {
-          manager.removeExtensions((CheckCatalog) object, pluginModel, monitor); // called in order to remove extensions in an invalid model
+        if (object instanceof IEObjectDescription description) {
+          manager.removeExtensions(description, pluginModel, monitor); // called when catalog is deleted
+        } else if (object instanceof CheckCatalog catalog) {
+          manager.removeExtensions(catalog, pluginModel, monitor); // called in order to remove extensions in an invalid model
         }
       });
     }

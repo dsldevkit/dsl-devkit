@@ -77,8 +77,8 @@ public class FormatHyperlinkHelper extends HyperlinkHelper {
     List<Rule> result = Lists.newArrayList();
     for (FormatConfiguration extendedModel : getExtendedModels(model)) {
       for (Rule candidate : extendedModel.getRules()) {
-        if (rule instanceof GrammarRule && candidate instanceof GrammarRule//
-            && ((GrammarRule) rule).getTargetRule().equals(((GrammarRule) candidate).getTargetRule())) {
+        if (rule instanceof GrammarRule grammarRule && candidate instanceof GrammarRule candidateGrammarRule//
+            && grammarRule.getTargetRule().equals(candidateGrammarRule.getTargetRule())) {
           result.add(candidate);
         } else if (rule instanceof WildcardRule && candidate instanceof WildcardRule) {
           result.add(candidate);

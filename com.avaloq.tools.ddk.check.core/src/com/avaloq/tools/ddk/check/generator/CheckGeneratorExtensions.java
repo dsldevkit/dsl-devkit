@@ -176,7 +176,7 @@ public class CheckGeneratorExtensions {
   /* Returns a default CheckType for a non-Check context. */
   public CheckType checkType(final Context context) {
     final EObject container = context.eContainer();
-    final Check check = container instanceof Check ? (Check) container : null;
+    final Check check = container instanceof Check containerCheck ? containerCheck : null;
     return checkType(check);
   }
 

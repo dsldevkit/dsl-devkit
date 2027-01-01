@@ -47,8 +47,7 @@ public class ResourceNameTemplateVariableResolver extends AbstractTemplateVariab
     final List<String> result = Lists.newArrayList();
     final IDocument document = templateContext.getDocument();
     final Object obj = variable.getVariableType().getParams().iterator().next();
-    if (obj instanceof String) {
-      final String variableName = (String) obj;
+    if (obj instanceof String variableName) {
       final IXtextDocument xtextDocument = (IXtextDocument) document;
       final IFile file = xtextDocument.getAdapter(IFile.class);
 

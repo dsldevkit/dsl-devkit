@@ -71,7 +71,7 @@ public class ConfiguredParameterChecks extends FormalParameterCheckBase {
         final List<XExpression> expressions = value instanceof XListLiteral xListLiteral ? xListLiteral.getElements()
             : Collections.singletonList(value);
         for (final XExpression expression : expressions) {
-          if (!(expression instanceof XStringLiteral) || !permitted.contains(((XStringLiteral) expression).getValue().toLowerCase(Locale.ENGLISH))) {
+          if (!(expression instanceof XStringLiteral stringLiteral) || !permitted.contains(stringLiteral.getValue().toLowerCase(Locale.ENGLISH))) {
             error("Not a meaningful value for %s".formatted(propertyName), expression, null, IssueCodes.PARAMETER_VALUE_NOT_ALLOWED);
           }
         }

@@ -71,7 +71,7 @@ public class JavaDocCommentDocumentationProvider implements IEObjectDocumentatio
    * @return the comment as a string if any, else null
    */
   protected String getJavaDocComment(final INode node) {
-    if (node instanceof ILeafNode && !((ILeafNode) node).isHidden()) {
+    if (node instanceof ILeafNode leafNode && !leafNode.isHidden()) {
       return null;
     }
     if (node instanceof ILeafNode && node.getGrammarElement() instanceof TerminalRule

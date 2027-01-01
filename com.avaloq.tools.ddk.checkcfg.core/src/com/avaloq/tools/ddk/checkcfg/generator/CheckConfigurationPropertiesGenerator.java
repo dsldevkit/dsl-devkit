@@ -272,11 +272,11 @@ public final class CheckConfigurationPropertiesGenerator {
     String language = null;
     EList<ConfiguredCatalog> configuredCatalogs = ECollections.emptyEList();
 
-    if (section instanceof CheckConfiguration) {
-      configuredCatalogs = ((CheckConfiguration) section).getLegacyCatalogConfigurations();
-    } else if (section instanceof ConfiguredLanguageValidator) {
-      language = ((ConfiguredLanguageValidator) section).getLanguage();
-      configuredCatalogs = ((ConfiguredLanguageValidator) section).getCatalogConfigurations();
+    if (section instanceof CheckConfiguration checkConfiguration) {
+      configuredCatalogs = checkConfiguration.getLegacyCatalogConfigurations();
+    } else if (section instanceof ConfiguredLanguageValidator languageValidator) {
+      language = languageValidator.getLanguage();
+      configuredCatalogs = languageValidator.getCatalogConfigurations();
     }
 
     for (ConfiguredCatalog catalog : configuredCatalogs) {
@@ -299,17 +299,17 @@ public final class CheckConfigurationPropertiesGenerator {
    * @return the string
    */
   private String evaluateParameterValue(final XExpression newValue) {
-    if (newValue instanceof XListLiteral) {
-      return evaluateList((XListLiteral) newValue);
+    if (newValue instanceof XListLiteral listLiteral) {
+      return evaluateList(listLiteral);
     } else {
       Object evaluationResult = interpreter.evaluate(newValue).getResult();
-      if (evaluationResult instanceof Boolean) {
-        return ((Boolean) evaluationResult).toString();
-      } else if (evaluationResult instanceof Integer) {
-        return ((Integer) evaluationResult).toString();
-      } else if (evaluationResult instanceof String) {
+      if (evaluationResult instanceof Boolean booleanResult) {
+        return booleanResult.toString();
+      } else if (evaluationResult instanceof Integer integerResult) {
+        return integerResult.toString();
+      } else if (evaluationResult instanceof String stringResult) {
         // Note: control characters are no problem; java.util.Properties is smart enough to encode/decode those.
-        return (String) evaluationResult;
+        return stringResult;
       }
     }
     return null;

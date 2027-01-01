@@ -57,8 +57,8 @@ public class CheckCfgProposalProvider extends AbstractCheckCfgProposalProvider {
       String info = propertySpecification.getInfo();
       for (String validValue : validValues) {
         ICompletionProposal proposal = createCompletionProposal(String.format("\"%s\"", validValue), new StyledString(validValue), getImage(model), 0, context.getPrefix(), context); //$NON-NLS-1$
-        if (proposal instanceof ConfigurableCompletionProposal) {
-          ((ConfigurableCompletionProposal) proposal).setAdditionalProposalInfo(info);
+        if (proposal instanceof ConfigurableCompletionProposal configurableProposal) {
+          configurableProposal.setAdditionalProposalInfo(info);
         }
         acceptor.accept(proposal);
       }

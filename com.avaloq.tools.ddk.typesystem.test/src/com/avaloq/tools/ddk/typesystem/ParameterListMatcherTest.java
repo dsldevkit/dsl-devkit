@@ -176,8 +176,8 @@ public class ParameterListMatcherTest {
 
     @Override
     public IMatchResult checkMatch(final IActualParameter actual, final IFormalParameter formal) {
-      if (actual instanceof ActualParameter && formal instanceof FormalParameter) {
-        if (((ActualParameter) actual).getType() == ((FormalParameter) formal).getType()) {
+      if (actual instanceof ActualParameter actualParameter && formal instanceof FormalParameter formalParameter) {
+        if (actualParameter.getType() == formalParameter.getType()) {
           return MATCH_RESULT_MATCH;
         } else {
           return MATCH_RESULT_TYPE_ERROR;

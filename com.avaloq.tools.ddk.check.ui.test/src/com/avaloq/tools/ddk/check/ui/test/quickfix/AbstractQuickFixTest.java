@@ -212,15 +212,15 @@ public abstract class AbstractQuickFixTest extends AbstractXtextEditorTest {
       @Override
       public Integer apply(final IssueResolution from) {
         if (from != null) {
-          if (from instanceof IssueResolutionWrapper) {
-            ICoreModificationContext context = ((IssueResolutionWrapper) from).getCoreModificationContext();
-            if (context instanceof CoreIssueModificationContext) {
-              return ((CoreIssueModificationContext) context).getIssue().getOffset();
+          if (from instanceof IssueResolutionWrapper wrapper) {
+            ICoreModificationContext context = wrapper.getCoreModificationContext();
+            if (context instanceof CoreIssueModificationContext coreIssueContext) {
+              return coreIssueContext.getIssue().getOffset();
             }
           } else {
             IModificationContext context = from.getModificationContext();
-            if (context instanceof IssueModificationContext) {
-              return ((IssueModificationContext) context).getIssue().getOffset();
+            if (context instanceof IssueModificationContext issueContext) {
+              return issueContext.getIssue().getOffset();
             }
           }
         }

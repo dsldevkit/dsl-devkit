@@ -110,14 +110,14 @@ public class FormatGenerator extends JvmModelGenerator {
 
   @Override
   public ITreeAppendable generateMember(final JvmMember it, final ITreeAppendable appendable, final GeneratorConfig config) {
-    if (it instanceof JvmConstructor) {
-      return _generateMember((JvmConstructor) it, appendable, config);
-    } else if (it instanceof JvmOperation) {
-      return _generateMember((JvmOperation) it, appendable, config);
+    if (it instanceof JvmConstructor constructor) {
+      return _generateMember(constructor, appendable, config);
+    } else if (it instanceof JvmOperation operation) {
+      return _generateMember(operation, appendable, config);
     } else if (it instanceof JvmField field) {
       return _generateMember(field, appendable, config);
-    } else if (it instanceof JvmDeclaredType) {
-      return _generateMember((JvmDeclaredType) it, appendable, config);
+    } else if (it instanceof JvmDeclaredType declaredType) {
+      return _generateMember(declaredType, appendable, config);
     } else if (it != null) {
       return _generateMember(it, appendable, config);
     } else {

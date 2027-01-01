@@ -41,8 +41,8 @@ public final class ShellUiTestUtil {
         return UIThreadRunnable.syncExec(new Result<Boolean>() {
           @Override
           public Boolean run() {
-            if (item instanceof Shell) {
-              Object shellData = ((Shell) item).getData();
+            if (item instanceof Shell shell) {
+              Object shellData = shell.getData();
               if (shellData != null) {
                 return clazz.isAssignableFrom(shellData.getClass());
               }

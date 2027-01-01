@@ -237,8 +237,8 @@ public abstract class AbstractValidationTest extends AbstractXtextMarkerBasedTes
      *         TRUE if diagnostic has the same position as the given one, FALSE otherwise.
      */
     protected boolean diagnosticPositionEquals(final Integer pos, final AbstractValidationDiagnostic avd) {
-      if (avd instanceof FeatureBasedDiagnostic && ((FeatureBasedDiagnostic) avd).getFeature() != null) {
-        List<INode> nodes = NodeModelUtils.findNodesForFeature(avd.getSourceEObject(), ((FeatureBasedDiagnostic) avd).getFeature());
+      if (avd instanceof FeatureBasedDiagnostic featureDiagnostic && featureDiagnostic.getFeature() != null) {
+        List<INode> nodes = NodeModelUtils.findNodesForFeature(avd.getSourceEObject(), featureDiagnostic.getFeature());
         if (nodes.isEmpty()) {
           INode node = NodeModelUtils.getNode(avd.getSourceEObject());
           INode firstNonHiddenLeafNode = getXtextTestUtil().findFirstNonHiddenLeafNode(node);
@@ -248,7 +248,7 @@ public abstract class AbstractValidationTest extends AbstractXtextMarkerBasedTes
             return true;
           }
         } else {
-          int avdIndex = ((FeatureBasedDiagnostic) avd).getIndex();
+          int avdIndex = featureDiagnostic.getIndex();
           for (int i = 0; i < nodes.size(); i++) {
             if (avdIndex == INSIGNIFICANT_INDEX || avdIndex == i) {
               INode firstNonHiddenLeafNode = getXtextTestUtil().findFirstNonHiddenLeafNode(nodes.get(i));
@@ -260,8 +260,8 @@ public abstract class AbstractValidationTest extends AbstractXtextMarkerBasedTes
             }
           }
         }
-      } else if (avd instanceof RangeBasedDiagnostic) {
-        if (((RangeBasedDiagnostic) avd).getOffset() == pos) {
+      } else if (avd instanceof RangeBasedDiagnostic rangeDiagnostic) {
+        if (rangeDiagnostic.getOffset() == pos) {
           return true;
         }
       } else {
@@ -484,8 +484,7 @@ public abstract class AbstractValidationTest extends AbstractXtextMarkerBasedTes
   private String diagnosticsToString(final Diagnostic diagnostics, final boolean displayPathToTargetObject) {
     StringBuilder sb = new StringBuilder();
     for (Diagnostic diagnostic : diagnostics.getChildren()) {
-      if (diagnostic instanceof AbstractValidationDiagnostic) {
-        AbstractValidationDiagnostic avd = (AbstractValidationDiagnostic) diagnostic;
+      if (diagnostic instanceof AbstractValidationDiagnostic avd) {
         sb.append("    ");
         sb.append(avd.getIssueCode());
         if (displayPathToTargetObject) {
@@ -519,8 +518,7 @@ public abstract class AbstractValidationTest extends AbstractXtextMarkerBasedTes
   private String diagnosticsToString(final List<Resource.Diagnostic> diagnostics, final boolean displayPathToTargetObject) {
     StringBuilder sb = new StringBuilder(25);
     for (Resource.Diagnostic diagnostic : diagnostics) {
-      if (diagnostic instanceof AbstractDiagnostic) {
-        AbstractDiagnostic diag = (AbstractDiagnostic) diagnostic;
+      if (diagnostic instanceof AbstractDiagnostic diag) {
         sb.append("    ");
         sb.append(diag.getCode());
         if (displayPathToTargetObject) {
@@ -878,7 +876,7 @@ public abstract class AbstractValidationTest extends AbstractXtextMarkerBasedTes
    */
   private void assertDiagnostic(final Diagnostic diagnostics, final String issueCode) {
     for (Diagnostic diagnostic : diagnostics.getChildren()) {
-      if (diagnostic instanceof AbstractValidationDiagnostic && ((AbstractValidationDiagnostic) diagnostic).getIssueCode().equals(issueCode)) {
+      if (diagnostic instanceof AbstractValidationDiagnostic validationDiagnostic && validationDiagnostic.getIssueCode().equals(issueCode)) {
         return;
       }
     }
@@ -899,11 +897,8 @@ public abstract class AbstractValidationTest extends AbstractXtextMarkerBasedTes
    */
   protected void assertDiagnosticOnObject(final Diagnostic diagnostics, final EObject targetObject, final String issueCode) {
     for (Diagnostic diagnostic : diagnostics.getChildren()) {
-      if (diagnostic instanceof AbstractValidationDiagnostic) {
-        AbstractValidationDiagnostic avd = (AbstractValidationDiagnostic) diagnostic;
-        if (avd.getSourceEObject() == targetObject && avd.getIssueCode().equals(issueCode)) {
-          return;
-        }
+      if (diagnostic instanceof AbstractValidationDiagnostic avd && avd.getSourceEObject() == targetObject && avd.getIssueCode().equals(issueCode)) {
+        return;
       }
     }
     fail("Issue with code '" + issueCode + "' not found");
@@ -1094,8 +1089,7 @@ public abstract class AbstractValidationTest extends AbstractXtextMarkerBasedTes
    */
   protected void memorizeUnexpectedResourceErrors() {
     for (Resource.Diagnostic diagnostic : getUnexpectedResourceDiagnostics()) {
-      if (diagnostic instanceof AbstractDiagnostic) {
-        AbstractDiagnostic diag = (AbstractDiagnostic) diagnostic;
+      if (diagnostic instanceof AbstractDiagnostic diag) {
         // Create error message
         StringBuilder sb = new StringBuilder(50);
         sb.append("Unexpected diagnostic found. Code '");
@@ -1121,16 +1115,15 @@ public abstract class AbstractValidationTest extends AbstractXtextMarkerBasedTes
    */
   protected void memorizeUnexpectedErrors() {
     for (Diagnostic diagnostic : getUnexpectedDiagnostics()) {
-      if (diagnostic instanceof AbstractValidationDiagnostic) {
-        AbstractValidationDiagnostic avd = (AbstractValidationDiagnostic) diagnostic;
+      if (diagnostic instanceof AbstractValidationDiagnostic avd) {
         // Create error message
         StringBuilder sb = new StringBuilder(50);
         sb.append("Unexpected issue found. Code '");
         sb.append(avd.getIssueCode());
         sb.append(DOT_AND_LINEBREAK);
         // Retrieve the position and add the error
-        if (avd instanceof FeatureBasedDiagnostic && ((FeatureBasedDiagnostic) avd).getFeature() != null) {
-          List<INode> nodes = NodeModelUtils.findNodesForFeature(avd.getSourceEObject(), ((FeatureBasedDiagnostic) avd).getFeature());
+        if (avd instanceof FeatureBasedDiagnostic featureDiagnostic && featureDiagnostic.getFeature() != null) {
+          List<INode> nodes = NodeModelUtils.findNodesForFeature(avd.getSourceEObject(), featureDiagnostic.getFeature());
           if (nodes.isEmpty()) {
             INode node = NodeModelUtils.getNode(avd.getSourceEObject());
             memorizeErrorOnPosition(getXtextTestUtil().findFirstNonHiddenLeafNode(node).getTotalOffset(), sb.toString());
@@ -1139,8 +1132,8 @@ public abstract class AbstractValidationTest extends AbstractXtextMarkerBasedTes
               memorizeErrorOnPosition(getXtextTestUtil().findFirstNonHiddenLeafNode(node).getTotalOffset(), sb.toString());
             }
           }
-        } else if (avd instanceof RangeBasedDiagnostic) {
-          memorizeErrorOnPosition(((RangeBasedDiagnostic) avd).getOffset(), sb.toString());
+        } else if (avd instanceof RangeBasedDiagnostic rangeDiagnostic) {
+          memorizeErrorOnPosition(rangeDiagnostic.getOffset(), sb.toString());
         } else {
           memorizeErrorOnPosition(NodeModelUtils.getNode(avd.getSourceEObject()).getTotalOffset(), sb.toString());
         }

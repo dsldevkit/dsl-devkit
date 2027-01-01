@@ -245,8 +245,7 @@ public abstract class AbstractCachingResourceDescriptionManager extends DerivedS
       if (delta.haveEObjectDescriptionsChanged()) {
         IResourceDescription oldDesc = delta.getOld();
         IResourceDescription newDesc = delta.getNew();
-        if (oldDesc != null && newDesc != null && delta instanceof ResourceDescriptionDelta && ((ResourceDescriptionDelta) delta).hasObjectFingerprints()) {
-          ResourceDescriptionDelta detailedDelta = (ResourceDescriptionDelta) delta;
+        if (oldDesc != null && newDesc != null && delta instanceof ResourceDescriptionDelta detailedDelta && detailedDelta.hasObjectFingerprints()) {
           changedOrDeletedObjects.addAll(detailedDelta.getChangedObjects());
           changedOrDeletedObjects.addAll(detailedDelta.getDeletedObjects());
           addedObjects.putAll(containersState.getContainerHandle(delta.getUri()), detailedDelta.getAddedObjects());
@@ -308,9 +307,9 @@ public abstract class AbstractCachingResourceDescriptionManager extends DerivedS
   private boolean overlap(final String containerHandle, final List<IContainer> containers) {
     boolean hasStateBasedContainerWithHandle = false;
     for (IContainer container : containers) {
-      if (container instanceof StateBasedContainerWithHandle) {
+      if (container instanceof StateBasedContainerWithHandle stateBasedContainer) {
         hasStateBasedContainerWithHandle = true;
-        String handle = ((StateBasedContainerWithHandle) container).getHandle();
+        String handle = stateBasedContainer.getHandle();
         if (handle.equals(containerHandle)) {
           return true;
         }

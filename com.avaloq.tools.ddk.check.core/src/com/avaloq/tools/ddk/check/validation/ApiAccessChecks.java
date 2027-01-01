@@ -90,8 +90,8 @@ public class ApiAccessChecks extends AbstractDeclarativeValidator {
   public void checkQualifiedJvmTypeRefNonPublicApi(final JvmTypeReference typeReference) {
     if (!PUBLIC_API.isEmpty()) {
       final JvmType type = typeReference.getType();
-      if (type instanceof JvmDeclaredType) {
-        validatePackageAccess(((JvmDeclaredType) type).getPackageName(), typeReference, TypesPackage.Literals.JVM_PARAMETERIZED_TYPE_REFERENCE__TYPE);
+      if (type instanceof JvmDeclaredType declaredType) {
+        validatePackageAccess(declaredType.getPackageName(), typeReference, TypesPackage.Literals.JVM_PARAMETERIZED_TYPE_REFERENCE__TYPE);
       }
     }
   }

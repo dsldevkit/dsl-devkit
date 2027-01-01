@@ -92,8 +92,8 @@ public class GrammarRuleAnnotations {
 
     public static GrammarRuleAnnotations.NoBacktrack findInEmfObject(final Notifier emfObject) {
       for (Adapter adapter : emfObject.eAdapters()) {
-        if (adapter instanceof GrammarRuleAnnotations.NoBacktrack.NoBacktrackAdapter) {
-          return ((GrammarRuleAnnotations.NoBacktrack.NoBacktrackAdapter) adapter).get();
+        if (adapter instanceof GrammarRuleAnnotations.NoBacktrack.NoBacktrackAdapter noBacktrackAdapter) {
+          return noBacktrackAdapter.get();
         }
       }
       return null;
@@ -104,9 +104,9 @@ public class GrammarRuleAnnotations {
       final int max = adapters.size();
       for (int i = 0; i < max; i++) {
         Adapter adapter = adapters.get(i);
-        if (adapter instanceof GrammarRuleAnnotations.NoBacktrack.NoBacktrackAdapter) {
+        if (adapter instanceof GrammarRuleAnnotations.NoBacktrack.NoBacktrackAdapter noBacktrackAdapter) {
           emfObject.eAdapters().remove(i);
-          return ((GrammarRuleAnnotations.NoBacktrack.NoBacktrackAdapter) adapter).get();
+          return noBacktrackAdapter.get();
         }
       }
       return null;
@@ -170,8 +170,8 @@ public class GrammarRuleAnnotations {
 
     public static GrammarRuleAnnotations.SemanticPredicate findInEmfObject(final Notifier emfObject) {
       for (Adapter adapter : emfObject.eAdapters()) {
-        if (adapter instanceof GrammarRuleAnnotations.SemanticPredicate.SemanticPredicateAdapter) {
-          return ((GrammarRuleAnnotations.SemanticPredicate.SemanticPredicateAdapter) adapter).get();
+        if (adapter instanceof GrammarRuleAnnotations.SemanticPredicate.SemanticPredicateAdapter semanticPredicateAdapter) {
+          return semanticPredicateAdapter.get();
         }
       }
       return null;
@@ -182,9 +182,9 @@ public class GrammarRuleAnnotations {
       final int max = adapters.size();
       for (int i = 0; i < max; i++) {
         Adapter adapter = adapters.get(i);
-        if (adapter instanceof GrammarRuleAnnotations.SemanticPredicate.SemanticPredicateAdapter) {
+        if (adapter instanceof GrammarRuleAnnotations.SemanticPredicate.SemanticPredicateAdapter semanticPredicateAdapter) {
           emfObject.eAdapters().remove(i);
-          return ((GrammarRuleAnnotations.SemanticPredicate.SemanticPredicateAdapter) adapter).get();
+          return semanticPredicateAdapter.get();
         }
       }
       return null;
@@ -309,8 +309,8 @@ public class GrammarRuleAnnotations {
 
     public static GrammarRuleAnnotations.GrammarAnnotations findInEmfObject(final Notifier emfObject) {
       for (Adapter adapter : emfObject.eAdapters()) {
-        if (adapter instanceof GrammarRuleAnnotations.GrammarAnnotations.GrammarAnnotationsAdapter) {
-          return ((GrammarRuleAnnotations.GrammarAnnotations.GrammarAnnotationsAdapter) adapter).get();
+        if (adapter instanceof GrammarRuleAnnotations.GrammarAnnotations.GrammarAnnotationsAdapter grammarAnnotationsAdapter) {
+          return grammarAnnotationsAdapter.get();
         }
       }
       return null;
@@ -321,9 +321,9 @@ public class GrammarRuleAnnotations {
       final int max = adapters.size();
       for (int i = 0; i < max; i++) {
         Adapter adapter = adapters.get(i);
-        if (adapter instanceof GrammarRuleAnnotations.GrammarAnnotations.GrammarAnnotationsAdapter) {
+        if (adapter instanceof GrammarRuleAnnotations.GrammarAnnotations.GrammarAnnotationsAdapter grammarAnnotationsAdapter) {
           emfObject.eAdapters().remove(i);
-          return ((GrammarRuleAnnotations.GrammarAnnotations.GrammarAnnotationsAdapter) adapter).get();
+          return grammarAnnotationsAdapter.get();
         }
       }
       return null;
@@ -482,8 +482,8 @@ public class GrammarRuleAnnotations {
    * @return {@code true} if the rule leads to a keyword rule
    */
   public boolean isStartingWithPredicatedRule(final AbstractElement element) {
-    if (element instanceof CrossReference) {
-      return findPredicate(((CrossReference) element).getTerminal()) != null;
+    if (element instanceof CrossReference crossReference) {
+      return findPredicate(crossReference.getTerminal()) != null;
     }
     return findPredicate(element) != null;
   }
@@ -496,27 +496,27 @@ public class GrammarRuleAnnotations {
    * @return Keyword rule or {@code null} if the given element does not lead to a keyword rule
    */
   public SemanticPredicate findPredicate(final AbstractElement element) {
-    if (element instanceof RuleCall) {
-      final SemanticPredicate predicate = getSemanticPredicateAnnotation(((RuleCall) element).getRule());
+    if (element instanceof RuleCall ruleCall) {
+      final SemanticPredicate predicate = getSemanticPredicateAnnotation(ruleCall.getRule());
       if (predicate != null) {
         return predicate;
       }
-      return findPredicate(((RuleCall) element).getRule().getAlternatives());
+      return findPredicate(ruleCall.getRule().getAlternatives());
     }
     if (GrammarUtil.isOptionalCardinality(element)) {
       return null;
     }
-    if (element instanceof CrossReference) {
-      return findPredicate(((CrossReference) element).getTerminal());
+    if (element instanceof CrossReference crossReference) {
+      return findPredicate(crossReference.getTerminal());
     }
-    if (element instanceof Group) {
-      final AbstractElement firstNonActionElement = getFirstNonActionElement((Group) element);
+    if (element instanceof Group group) {
+      final AbstractElement firstNonActionElement = getFirstNonActionElement(group);
       if (firstNonActionElement != null) {
         return findPredicate(firstNonActionElement);
       }
     }
-    if (element instanceof Assignment) {
-      return findPredicate(((Assignment) element).getTerminal());
+    if (element instanceof Assignment assignment) {
+      return findPredicate(assignment.getTerminal());
     }
     return null;
   }
@@ -552,12 +552,12 @@ public class GrammarRuleAnnotations {
       return isAlternativeAvailable((AbstractElement) container);
     } else if (container instanceof CrossReference) {
       return isAlternativeAvailable((AbstractElement) container);
-    } else if (container instanceof Group) {
-      if (isFirstNonActionElement((Group) container, element)) {
+    } else if (container instanceof Group group) {
+      if (isFirstNonActionElement(group, element)) {
         return isAlternativeAvailable((AbstractElement) container);
       }
-    } else if (container instanceof Alternatives) {
-      for (final AbstractElement alternative : ((Alternatives) container).getElements()) {
+    } else if (container instanceof Alternatives alternatives) {
+      for (final AbstractElement alternative : alternatives.getElements()) {
         if (!Objects.equals(alternative, element) /* && !isGated(alternative) */) {
           return true;
         }

@@ -68,15 +68,15 @@ public final class MarkerIdentity {
      */
     public MarkerIdentity create(final Annotation annotation) {
       MarkerIdentity result = provider.get();
-      if (annotation instanceof XtextAnnotation) {
-        Issue issue = ((XtextAnnotation) annotation).getIssue();
+      if (annotation instanceof XtextAnnotation xtextAnnotation) {
+        Issue issue = xtextAnnotation.getIssue();
         result.start = issue.getOffset();
         result.end = result.start == ATTRIBUTE_MISSING ? ATTRIBUTE_MISSING : result.start + issue.getLength();
         result.message = issue.getMessage();
-      } else if (annotation instanceof org.eclipse.ui.texteditor.MarkerAnnotation) {
-        result.start = MarkerUtilities.getCharStart(((org.eclipse.ui.texteditor.MarkerAnnotation) annotation).getMarker());
-        result.end = MarkerUtilities.getCharEnd(((org.eclipse.ui.texteditor.MarkerAnnotation) annotation).getMarker());
-        result.message = MarkerUtilities.getMessage(((org.eclipse.ui.texteditor.MarkerAnnotation) annotation).getMarker());
+      } else if (annotation instanceof org.eclipse.ui.texteditor.MarkerAnnotation markerAnnotation) {
+        result.start = MarkerUtilities.getCharStart(markerAnnotation.getMarker());
+        result.end = MarkerUtilities.getCharEnd(markerAnnotation.getMarker());
+        result.message = MarkerUtilities.getMessage(markerAnnotation.getMarker());
       } else {
         result.end = ATTRIBUTE_MISSING;
         result.start = ATTRIBUTE_MISSING;

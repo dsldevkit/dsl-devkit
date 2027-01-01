@@ -227,8 +227,8 @@ public class DeployJob extends Job {
           if (resource instanceof IProject) {
             return true;
           }
-          if (resource instanceof IFile && CheckCfgConstants.FILE_EXTENSION.equalsIgnoreCase(resource.getFileExtension())) {
-            checkCfgFiles.add((IFile) resource);
+          if (resource instanceof IFile file && CheckCfgConstants.FILE_EXTENSION.equalsIgnoreCase(resource.getFileExtension())) {
+            checkCfgFiles.add(file);
             return false;
           }
           if (isProjectJarIgnoreResource(resource)) {

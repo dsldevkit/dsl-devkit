@@ -26,20 +26,16 @@ import com.avaloq.tools.ddk.checkcfg.checkcfg.ConfiguredLanguageValidator;
 public class CheckCfgDocumentSymbolNameProvider extends DocumentSymbolNameProvider {
   @Override
   public String getName(final EObject object) {
-    if (object instanceof CheckConfiguration) {
-      CheckConfiguration configuration = (CheckConfiguration) object;
+    if (object instanceof CheckConfiguration configuration) {
       return configuration.getName();
     }
-    if (object instanceof ConfiguredLanguageValidator) {
-      ConfiguredLanguageValidator language = (ConfiguredLanguageValidator) object;
+    if (object instanceof ConfiguredLanguageValidator language) {
       return language.getLanguage();
     }
-    if (object instanceof ConfiguredCatalog) {
-      ConfiguredCatalog catalog = (ConfiguredCatalog) object;
+    if (object instanceof ConfiguredCatalog catalog) {
       return catalog.getCatalog().getName();
     }
-    if (object instanceof ConfiguredCheck) {
-      ConfiguredCheck check = (ConfiguredCheck) object;
+    if (object instanceof ConfiguredCheck check) {
       return check.getCheck().getLabel();
     }
     return null;

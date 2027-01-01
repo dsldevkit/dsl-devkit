@@ -303,10 +303,10 @@ public class ParallelResourceLoader extends AbstractResourceLoader {
         Throwable throwable = result.getThird();
 
         if (throwable != null) { // rethrow errors in the main thread
-          if (throwable instanceof WrappedException) {
-            throw new LoadOperationException(uri, ((WrappedException) throwable).exception());
-          } else if (throwable instanceof Exception) {
-            throw new LoadOperationException(uri, (Exception) throwable);
+          if (throwable instanceof WrappedException wrappedException) {
+            throw new LoadOperationException(uri, wrappedException.exception());
+          } else if (throwable instanceof Exception exception) {
+            throw new LoadOperationException(uri, exception);
           } else {
             throw (Error) throwable;
           }

@@ -96,7 +96,7 @@ public class SingleLineCommentDocumentationProvider implements IEObjectDocumenta
         break;
       }
       EObject grammarElement = leaf.getGrammarElement();
-      if (grammarElement instanceof AbstractRule && ruleName.equals(((AbstractRule) grammarElement).getName())) {
+      if (grammarElement instanceof AbstractRule abstractRule && ruleName.equals(abstractRule.getName())) {
         String comment = leaf.getText();
         if (getCommentPattern().matcher(comment).matches() && !comment.matches(ignore)) {
           result.add(leaf);

@@ -126,7 +126,7 @@ public final class FormatGeneratorUtil {
     Predicate<Rule> resolvedGrammarRules = new Predicate<Rule>() {
       @Override
       public boolean apply(final Rule input) {
-        return input instanceof GrammarRule && ((GrammarRule) input).getTargetRule() != null && !((GrammarRule) input).getTargetRule().eIsProxy();
+        return input instanceof GrammarRule grammarRule && grammarRule.getTargetRule() != null && !grammarRule.getTargetRule().eIsProxy();
       }
     };
     for (Rule rule : Iterables.filter(model.getRules(), resolvedGrammarRules)) {

@@ -44,8 +44,8 @@ public class XtextGMFDocument extends ResponsiveXtextDocument implements IExtend
   @Override
   public void setInput(final XtextResource resource) {
     super.setInput(resource);
-    if (resource instanceof IXtextGMFResource) {
-      this.myResource = (IXtextGMFResource) resource;
+    if (resource instanceof IXtextGMFResource gmfResource) {
+      this.myResource = gmfResource;
     }
   }
 

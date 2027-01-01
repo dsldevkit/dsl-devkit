@@ -50,8 +50,8 @@ public final class EmfResourceSetUtil {
    *          the {@link ResourceSet} to be cleared, must not be {@code null}
    */
   public static void clearResourceSet(final ResourceSet resourceSet) {
-    if (resourceSet instanceof ResourceSetImpl) {
-      Map<URI, Resource> uriMap = ((ResourceSetImpl) resourceSet).getURIResourceMap();
+    if (resourceSet instanceof ResourceSetImpl resourceSetImpl) {
+      Map<URI, Resource> uriMap = resourceSetImpl.getURIResourceMap();
       if (uriMap != null) {
         uriMap.clear();
       }

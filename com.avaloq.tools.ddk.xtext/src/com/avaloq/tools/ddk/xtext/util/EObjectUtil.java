@@ -108,8 +108,8 @@ public final class EObjectUtil {
    */
   public static IScope getScope(final EObject object, final EClass type, final String scopeName) {
     Resource resource = object.eResource();
-    if (resource instanceof LazyLinkingResource) {
-      AbstractPolymorphicScopeProvider scopeProvider = (AbstractPolymorphicScopeProvider) getScopeProviderByResource((LazyLinkingResource) resource);
+    if (resource instanceof LazyLinkingResource lazyLinkingResource) {
+      AbstractPolymorphicScopeProvider scopeProvider = (AbstractPolymorphicScopeProvider) getScopeProviderByResource(lazyLinkingResource);
       return scopeProvider.getScope(object, type, scopeName);
     } else {
       throw new IllegalArgumentException(WRONG_SCOPE_PROVIDER);

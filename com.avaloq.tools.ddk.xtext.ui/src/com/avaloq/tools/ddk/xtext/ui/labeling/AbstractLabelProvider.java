@@ -106,8 +106,7 @@ public abstract class AbstractLabelProvider extends DeclarativeLabelProvider {
    */
   @Override
   protected final Object doGetText(final Object object) {
-    if (object instanceof Pair<?, ?>) {
-      Pair<?, ?> pair = (Pair<?, ?>) object;
+    if (object instanceof Pair<?, ?> pair) {
       return getStyledLabelMethod.invoke(pair.getFirst(), pair.getSecond());
     }
     return getStyledLabelMethod.invoke(object);
@@ -115,8 +114,7 @@ public abstract class AbstractLabelProvider extends DeclarativeLabelProvider {
 
   @Override
   protected Object doGetImage(final Object object) {
-    if (object instanceof Pair<?, ?>) {
-      Pair<?, ?> pair = (Pair<?, ?>) object;
+    if (object instanceof Pair<?, ?> pair) {
       return imageDispatcher.invoke(pair.getFirst(), pair.getSecond());
     }
     return super.doGetImage(object);
@@ -218,8 +216,8 @@ public abstract class AbstractLabelProvider extends DeclarativeLabelProvider {
       if (value != null) {
         if (feature instanceof EAttribute && value != null) {
           valueString = value.toString();
-        } else if (value instanceof EObject) {
-          Object styledLabel = getStyledLabel((EObject) value);
+        } else if (value instanceof EObject valueObject) {
+          Object styledLabel = getStyledLabel(valueObject);
           if (styledLabel != null) {
             valueString = styledLabel.toString();
           }
@@ -271,8 +269,8 @@ public abstract class AbstractLabelProvider extends DeclarativeLabelProvider {
    */
   protected String getNameOfObject(final EObject eObject) {
     Object name = getFeature(eObject, FEATURE_NAME);
-    if (name instanceof String) {
-      return (String) name;
+    if (name instanceof String nameString) {
+      return nameString;
     }
     return null;
   }
@@ -289,10 +287,9 @@ public abstract class AbstractLabelProvider extends DeclarativeLabelProvider {
     if (type == null) {
       return eObject.eClass().getName();
     }
-    if (!(type instanceof EObject)) {
+    if (!(type instanceof EObject eType)) {
       return type.getClass().getSimpleName();
     }
-    EObject eType = (EObject) type;
     if (eType.eIsProxy()) {
       return eType.eClass().getName();
     }

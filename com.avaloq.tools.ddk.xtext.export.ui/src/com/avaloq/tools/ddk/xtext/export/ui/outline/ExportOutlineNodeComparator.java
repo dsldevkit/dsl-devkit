@@ -27,8 +27,8 @@ public class ExportOutlineNodeComparator extends SortOutlineContribution.Default
 
   @Override
   public int getCategory(final IOutlineNode node) {
-    if (node instanceof EStructuralFeatureNode) {
-      EStructuralFeature eStructuralFeature = ((EStructuralFeatureNode) node).getEStructuralFeature();
+    if (node instanceof EStructuralFeatureNode structuralFeatureNode) {
+      EStructuralFeature eStructuralFeature = structuralFeatureNode.getEStructuralFeature();
       if (eStructuralFeature == ExportPackage.Literals.EXPORT_MODEL__IMPORTS) {
         return IMPORTS_ORDER;
       }

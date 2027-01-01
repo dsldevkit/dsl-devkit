@@ -49,8 +49,8 @@ public class InferredJvmModelUtil {
   public static IJvmModelAssociations getModelAssociations(final EObject eObject) {
     if (eObject != null) {
       final Resource resource = eObject.eResource();
-      if (resource instanceof XtextResource) {
-        return ((XtextResource) resource).getResourceServiceProvider().get(IJvmModelAssociations.class);
+      if (resource instanceof XtextResource xtextResource) {
+        return xtextResource.getResourceServiceProvider().get(IJvmModelAssociations.class);
       }
     }
     return null;
@@ -95,8 +95,8 @@ public class InferredJvmModelUtil {
     final Collection<? extends EObject> inferredElements = getInferredElements(sourceElement, clazz);
     EObject target = null;
     for (final EObject object : inferredElements) {
-      if (clazz.isAssignableFrom(object.getClass()) && object instanceof JvmIdentifiableElement
-          && ((JvmIdentifiableElement) object).getQualifiedName().equals(name)) {
+      if (clazz.isAssignableFrom(object.getClass()) && object instanceof JvmIdentifiableElement identifiableElement
+          && identifiableElement.getQualifiedName().equals(name)) {
         target = EcoreUtil.resolve(object, sourceElement);
         break;
       }

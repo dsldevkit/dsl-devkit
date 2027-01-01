@@ -82,7 +82,7 @@ public class ResourceDescription2 extends DefaultResourceDescription implements 
     // Maybe we need to install the derived state first. Installing/discarding the derived state will clear the resource cache, so we must
     // make sure at least that the resource description is re-added.
     LazyLinkingResource resource = (LazyLinkingResource) getResource();
-    boolean doInitialize = (resource instanceof ILazyLinkingResource2) && !((ILazyLinkingResource2) resource).isInitialized();
+    boolean doInitialize = (resource instanceof ILazyLinkingResource2 lazyLinkingResource) && !lazyLinkingResource.isInitialized();
     final ResourceDescription2 self = this;
     try {
       if (doInitialize) {
@@ -223,8 +223,8 @@ public class ResourceDescription2 extends DefaultResourceDescription implements 
   @Override
   public Map<QualifiedName, Set<EClass>> getImportedNamesTypes() {
     ImportedNamesAdapter adapter = ImportedNamesAdapter.find(getResource());
-    if (adapter instanceof ImportedNamesTypesAdapter) {
-      return ImmutableMap.copyOf(((ImportedNamesTypesAdapter) adapter).getImportedNamesTypes());
+    if (adapter instanceof ImportedNamesTypesAdapter typesAdapter) {
+      return ImmutableMap.copyOf(typesAdapter.getImportedNamesTypes());
     }
     return Collections.emptyMap();
   }

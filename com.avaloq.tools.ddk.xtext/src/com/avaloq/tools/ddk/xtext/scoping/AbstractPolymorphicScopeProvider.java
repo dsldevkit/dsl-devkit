@@ -128,8 +128,8 @@ public abstract class AbstractPolymorphicScopeProvider extends AbstractScopeProv
    */
   private void registerIfForeignObject(final EObject context, final Resource originalResource) {
     final Resource contextResource = context.eResource();
-    if (contextResource != originalResource && contextResource instanceof XtextResource) {
-      registerForeignObject(context, (XtextResource) contextResource, originalResource);
+    if (contextResource != originalResource && contextResource instanceof XtextResource xtextResource) {
+      registerForeignObject(context, xtextResource, originalResource);
     }
   }
 
@@ -335,11 +335,11 @@ public abstract class AbstractPolymorphicScopeProvider extends AbstractScopeProv
   protected List<IContainer> getVisibleContainers(final EObject context, final Resource originalResource) { // NOPMD by WTH on 26.01.11 09:26 (NPath
                                                                                                             // complexity...)
     final Resource resource = originalResource == null ? context.eResource() : originalResource;
-    if (!(resource instanceof XtextResource)) {
+    if (!(resource instanceof XtextResource xtextResource)) {
       LOGGER.error("Context {} is not in an Xtext resource: {}", context, resource != null ? resource.getURI() : "null"); //$NON-NLS-1$ //$NON-NLS-2$
       throw new IllegalStateException();
     }
-    return getVisibleContainers((XtextResource) resource);
+    return getVisibleContainers(xtextResource);
   }
 
   /**
@@ -414,8 +414,8 @@ public abstract class AbstractPolymorphicScopeProvider extends AbstractScopeProv
       final ResourceSet resourceSet = originalResource.getResourceSet();
       if (resourceSet != null) {
         final Adapter scopeCacheAdapter = EcoreUtil.getAdapter(resourceSet.eAdapters(), IResourceSetScopeCache.class);
-        if (scopeCacheAdapter instanceof IResourceSetScopeCache && contained && doGlobalCache(context, namedElement, scopeName, originalResource)) {
-          resourceSetScopeCache = (IResourceSetScopeCache) scopeCacheAdapter;
+        if (scopeCacheAdapter instanceof IResourceSetScopeCache scopeCache && contained && doGlobalCache(context, namedElement, scopeName, originalResource)) {
+          resourceSetScopeCache = scopeCache;
           globalCacheKey = getGlobalCacheKey(context, namedElement, scopeName);
           result = resourceSetScopeCache.get(globalCacheKey);
         }
@@ -454,10 +454,10 @@ public abstract class AbstractPolymorphicScopeProvider extends AbstractScopeProv
    * @return {@code true} if the scope should be cached
    */
   private boolean doCache(final EObject context, final ENamedElement namedElement, final String scopeName, final Resource originalResource) {
-    if (namedElement instanceof EReference) {
-      return doCache(context, (EReference) namedElement, scopeName, originalResource);
-    } else if (namedElement instanceof EClass) {
-      return doCache(context, (EClass) namedElement, scopeName, originalResource);
+    if (namedElement instanceof EReference reference) {
+      return doCache(context, reference, scopeName, originalResource);
+    } else if (namedElement instanceof EClass eClass) {
+      return doCache(context, eClass, scopeName, originalResource);
     }
     throw new IllegalArgumentException(NAMED_ELEMENT_MUST_BE_OF_TYPE_E_REFERENCE_OR_E_CLASS);
   }
@@ -476,10 +476,10 @@ public abstract class AbstractPolymorphicScopeProvider extends AbstractScopeProv
    * @return {@code true} if the scope should be globally cached
    */
   private boolean doGlobalCache(final EObject context, final ENamedElement namedElement, final String scopeName, final Resource originalResource) {
-    if (namedElement instanceof EReference) {
-      return doGlobalCache(context, (EReference) namedElement, scopeName, originalResource);
-    } else if (namedElement instanceof EClass) {
-      return doGlobalCache(context, (EClass) namedElement, scopeName, originalResource);
+    if (namedElement instanceof EReference reference) {
+      return doGlobalCache(context, reference, scopeName, originalResource);
+    } else if (namedElement instanceof EClass eClass) {
+      return doGlobalCache(context, eClass, scopeName, originalResource);
     }
     throw new IllegalArgumentException(NAMED_ELEMENT_MUST_BE_OF_TYPE_E_REFERENCE_OR_E_CLASS);
   }
@@ -496,10 +496,10 @@ public abstract class AbstractPolymorphicScopeProvider extends AbstractScopeProv
    * @return global scope cache key, never {@code null}
    */
   private Object getGlobalCacheKey(final EObject context, final ENamedElement namedElement, final String scopeName) {
-    if (namedElement instanceof EReference) {
-      return cacheKeyComputer.getGlobalCacheKey(context, (EReference) namedElement, scopeName);
-    } else if (namedElement instanceof EClass) {
-      return cacheKeyComputer.getGlobalCacheKey(context, (EClass) namedElement, scopeName);
+    if (namedElement instanceof EReference reference) {
+      return cacheKeyComputer.getGlobalCacheKey(context, reference, scopeName);
+    } else if (namedElement instanceof EClass eClass) {
+      return cacheKeyComputer.getGlobalCacheKey(context, eClass, scopeName);
     }
     throw new IllegalArgumentException(NAMED_ELEMENT_MUST_BE_OF_TYPE_E_REFERENCE_OR_E_CLASS);
   }
@@ -516,10 +516,10 @@ public abstract class AbstractPolymorphicScopeProvider extends AbstractScopeProv
    * @return pooled cache key, never {@code null}
    */
   private Object getCacheKey(final EObject context, final ENamedElement namedElement, final String scopeName) {
-    if (namedElement instanceof EReference) {
-      return cacheKeyComputer.getCacheKey(context, (EReference) namedElement, scopeName);
-    } else if (namedElement instanceof EClass) {
-      return cacheKeyComputer.getCacheKey(context, (EClass) namedElement, scopeName);
+    if (namedElement instanceof EReference reference) {
+      return cacheKeyComputer.getCacheKey(context, reference, scopeName);
+    } else if (namedElement instanceof EClass eClass) {
+      return cacheKeyComputer.getCacheKey(context, eClass, scopeName);
     }
     throw new IllegalArgumentException(NAMED_ELEMENT_MUST_BE_OF_TYPE_E_REFERENCE_OR_E_CLASS);
   }
@@ -540,10 +540,10 @@ public abstract class AbstractPolymorphicScopeProvider extends AbstractScopeProv
    *           if namedElement is neither an EReference nor an EClass
    */
   protected IScope doGetScope(final EObject context, final ENamedElement namedElement, final String scopeName, final Resource originalResource) {
-    if (namedElement instanceof EReference) {
-      return doGetScope(context, (EReference) namedElement, scopeName, originalResource);
-    } else if (namedElement instanceof EClass) {
-      return doGetScope(context, (EClass) namedElement, scopeName, originalResource);
+    if (namedElement instanceof EReference reference) {
+      return doGetScope(context, reference, scopeName, originalResource);
+    } else if (namedElement instanceof EClass eClass) {
+      return doGetScope(context, eClass, scopeName, originalResource);
     }
     throw new IllegalArgumentException(NAMED_ELEMENT_MUST_BE_OF_TYPE_E_REFERENCE_OR_E_CLASS);
   }

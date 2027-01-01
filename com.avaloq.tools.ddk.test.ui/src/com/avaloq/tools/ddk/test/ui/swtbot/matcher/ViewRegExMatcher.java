@@ -33,8 +33,7 @@ public class ViewRegExMatcher extends BaseMatcher<IViewReference> {
 
   @Override
   public boolean matches(final Object item) {
-    if (item instanceof IViewReference) {
-      IViewReference ref = (IViewReference) item;
+    if (item instanceof IViewReference ref) {
       regExMatcher.reset(ref.getTitle());
       if (regExMatcher.matches()) {
         return true;

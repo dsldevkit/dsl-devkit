@@ -45,8 +45,8 @@ public class CheckCatalogRegistryImpl extends AbstractCheckImplDescriptorRegistr
         if (location != null) { // may be null
           result.add(location);
         }
-      } else if (v instanceof IModelLocation) {
-        result.add((IModelLocation) v);
+      } else if (v instanceof IModelLocation modelLocation) {
+        result.add(modelLocation);
       }
     }
     return result;

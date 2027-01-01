@@ -105,21 +105,21 @@ public final class DynamicContextActionUiTestUtil {
   }
 
   private static TableCollection tryGetSelection(final AbstractSWTBot<? extends Control> bot) {
-    if (bot instanceof SWTBotTree) {
-      return ((SWTBotTree) bot).selection();
+    if (bot instanceof SWTBotTree tree) {
+      return tree.selection();
     }
-    if (bot instanceof SWTBotTable) {
-      return ((SWTBotTable) bot).selection();
+    if (bot instanceof SWTBotTable table) {
+      return table.selection();
     }
     return null;
   }
 
   private static void tryUnselect(final AbstractSWTBot<? extends Control> bot) {
-    if (bot instanceof SWTBotTree) {
-      ((SWTBotTree) bot).unselect();
+    if (bot instanceof SWTBotTree tree) {
+      tree.unselect();
     }
-    if (bot instanceof SWTBotTable) {
-      ((SWTBotTable) bot).unselect();
+    if (bot instanceof SWTBotTable table) {
+      table.unselect();
     }
   }
 

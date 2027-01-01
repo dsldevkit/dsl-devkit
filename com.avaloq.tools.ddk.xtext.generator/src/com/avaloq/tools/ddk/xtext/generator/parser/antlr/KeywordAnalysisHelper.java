@@ -367,8 +367,7 @@ public final class KeywordAnalysisHelper {
     visited.add(rule);
     for (RuleCall call : GrammarUtil.containedRuleCalls(rule)) {
       AbstractRule calledRule = call.getRule();
-      if (calledRule instanceof TerminalRule) {
-        TerminalRule terminal = (TerminalRule) calledRule;
+      if (calledRule instanceof TerminalRule terminal) {
         String name = terminal.getName();
         if (name.endsWith("ID")) {
           return true;

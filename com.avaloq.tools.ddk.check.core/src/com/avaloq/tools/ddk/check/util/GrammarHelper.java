@@ -51,8 +51,8 @@ public class GrammarHelper {
    */
   protected String getBundleSymbolicName(final Class<?> classe) {
     ClassLoader cl = classe.getClassLoader();
-    if (cl instanceof BundleReference) {
-      Bundle bundle = ((BundleReference) cl).getBundle();
+    if (cl instanceof BundleReference bundleReference) {
+      Bundle bundle = bundleReference.getBundle();
       if (bundle != null) {
         return bundle.getSymbolicName();
       }
@@ -113,8 +113,8 @@ public class GrammarHelper {
     for (AbstractMetamodelDeclaration declaration : GrammarUtil.allMetamodelDeclarations(getGrammar())) {
       set.add(getBundleSymbolicName(getFirstInterface(declaration)));
       for (EClassifier classifier : declaration.getEPackage().getEClassifiers()) {
-        if (classifier instanceof EClass) {
-          for (EClass superType : ((EClass) classifier).getEAllSuperTypes()) {
+        if (classifier instanceof EClass eClass) {
+          for (EClass superType : eClass.getEAllSuperTypes()) {
             set.add(getBundleSymbolicName(getFirstInterface(superType.getEPackage())));
           }
         }

@@ -260,10 +260,9 @@ public abstract class DefaultCheckImpl extends AbstractStatefulCheckImpl {
 
     @Override
     public boolean equals(final Object obj) {
-      if (!(obj instanceof MethodWrapper)) {
+      if (!(obj instanceof MethodWrapper mw)) {
         return false;
       }
-      MethodWrapper mw = (MethodWrapper) obj;
       return s.equals(mw.s) && instance == mw.instance;
     }
   }

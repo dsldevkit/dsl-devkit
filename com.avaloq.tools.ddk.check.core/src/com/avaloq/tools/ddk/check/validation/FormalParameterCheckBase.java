@@ -42,7 +42,7 @@ public class FormalParameterCheckBase extends AbstractDeclarativeValidator {
    */
   protected void checkRightHandSideHasOnlyIntegralNumbers(final XExpression value, final String issueCode) {
     if (value != null) {
-      List<XExpression> exprs = (value instanceof XListLiteral) ? ((XListLiteral) value).getElements() : Collections.singletonList(value);
+      List<XExpression> exprs = (value instanceof XListLiteral listLiteral) ? listLiteral.getElements() : Collections.singletonList(value);
       for (XExpression expr : exprs) {
         XExpression e = expr;
         while (e instanceof XUnaryOperation) {

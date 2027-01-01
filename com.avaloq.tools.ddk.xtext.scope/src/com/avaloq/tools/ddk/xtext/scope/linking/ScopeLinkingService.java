@@ -83,7 +83,7 @@ public class ScopeLinkingService extends DefaultLinkingService {
         List<Resource> resources = resourceSet.getResources();
         for (Resource resource : resources) {
           EObject rootElement = null;
-          if (resource instanceof XtextResource && ((XtextResource) resource).getLanguageName().equals(languageName) && !resource.getContents().isEmpty()) {
+          if (resource instanceof XtextResource xtextResource && xtextResource.getLanguageName().equals(languageName) && !resource.getContents().isEmpty()) {
             rootElement = resource.getContents().get(0);
           }
           if (rootElement instanceof ScopeModel) {

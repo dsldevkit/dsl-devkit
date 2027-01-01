@@ -43,10 +43,9 @@ public class ScopeResourceDescriptionStrategy extends DefaultResourceDescription
 
   @Override
   public boolean createEObjectDescriptions(final EObject eObject, final IAcceptor<IEObjectDescription> acceptor) {
-    if (getQualifiedNameProvider() == null || !(eObject instanceof ScopeModel)) {
+    if (getQualifiedNameProvider() == null || !(eObject instanceof ScopeModel model)) {
       return false;
     }
-    ScopeModel model = (ScopeModel) eObject;
     try {
       QualifiedName qualifiedName = getQualifiedNameProvider().getFullyQualifiedName(model);
       if (qualifiedName != null) {

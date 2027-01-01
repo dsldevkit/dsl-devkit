@@ -217,7 +217,7 @@ public class CheckCfgIdeContentProposalProvider extends XbaseIdeContentProposalP
   }
 
   private String createPlaceholderPattern(final int tabStop, final Object defaultValue) {
-    String defaultPattern = (defaultValue instanceof Boolean) ? "|" + defaultValue + "," + !((Boolean) defaultValue) + "|" : ":" + defaultValue; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
+    String defaultPattern = (defaultValue instanceof Boolean booleanValue) ? "|" + defaultValue + "," + !booleanValue + "|" : ":" + defaultValue; //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$ //$NON-NLS-4$
     return "${" + tabStop + defaultPattern + "}"; //$NON-NLS-1$//$NON-NLS-2$
   }
 

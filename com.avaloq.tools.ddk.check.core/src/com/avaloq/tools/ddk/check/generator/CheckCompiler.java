@@ -97,8 +97,8 @@ public class CheckCompiler extends XbaseCompiler {
     FormalParameter parameter = null;
     while (parameter == null && modelElements.hasNext()) {
       EObject obj = modelElements.next();
-      if (obj instanceof FormalParameter) {
-        parameter = (FormalParameter) obj;
+      if (obj instanceof FormalParameter formalParameter) {
+        parameter = formalParameter;
       }
     }
     return parameter;
@@ -127,8 +127,8 @@ public class CheckCompiler extends XbaseCompiler {
     Member member = null;
     while (member == null && modelElements.hasNext()) {
       EObject obj = modelElements.next();
-      if (obj instanceof Member) {
-        member = (Member) obj;
+      if (obj instanceof Member sourceMember) {
+        member = sourceMember;
       }
     }
     return member;
@@ -137,7 +137,7 @@ public class CheckCompiler extends XbaseCompiler {
 
   @Override
   protected boolean isVariableDeclarationRequired(final XExpression expression, final ITreeAppendable b, final boolean recursive) {
-    if (expression instanceof XAbstractFeatureCall && getFormalParameter((XAbstractFeatureCall) expression) != null) {
+    if (expression instanceof XAbstractFeatureCall featureCall && getFormalParameter(featureCall) != null) {
       return false;
     }
     return super.isVariableDeclarationRequired(expression, b, recursive);
@@ -178,10 +178,10 @@ public class CheckCompiler extends XbaseCompiler {
 
   @Override
   protected void doInternalToJavaStatement(final XExpression obj, final ITreeAppendable appendable, final boolean isReferenced) {
-    if (obj instanceof XGuardExpression) {
-      _toJavaStatement((XGuardExpression) obj, appendable, isReferenced);
-    } else if (obj instanceof XIssueExpression) {
-      _toJavaStatement((XIssueExpression) obj, appendable, isReferenced);
+    if (obj instanceof XGuardExpression guardExpression) {
+      _toJavaStatement(guardExpression, appendable, isReferenced);
+    } else if (obj instanceof XIssueExpression issueExpression) {
+      _toJavaStatement(issueExpression, appendable, isReferenced);
     } else {
       super.doInternalToJavaStatement(obj, appendable, isReferenced);
     }
@@ -189,10 +189,10 @@ public class CheckCompiler extends XbaseCompiler {
 
   @Override
   protected void internalToConvertedExpression(final XExpression obj, final ITreeAppendable appendable) {
-    if (obj instanceof XGuardExpression) {
-      _toJavaExpression((XGuardExpression) obj, appendable);
-    } else if (obj instanceof XIssueExpression) {
-      _toJavaExpression((XIssueExpression) obj, appendable);
+    if (obj instanceof XGuardExpression guardExpression) {
+      _toJavaExpression(guardExpression, appendable);
+    } else if (obj instanceof XIssueExpression issueExpression) {
+      _toJavaExpression(issueExpression, appendable);
     } else {
       super.internalToConvertedExpression(obj, appendable);
     }

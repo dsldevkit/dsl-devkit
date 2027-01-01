@@ -403,8 +403,8 @@ public abstract class AbstractFragmentProvider implements IFragmentProvider {
    * @return the contained object, or {@code null} if none
    */
   private EObject internalGetEObjectFromSegment(final String segment, final EObject container) {
-    if (container instanceof InferenceContainer) {
-      return ((InferenceContainer) container).getEObject(segment);
+    if (container instanceof InferenceContainer inferenceContainer) {
+      return inferenceContainer.getEObject(segment);
     }
     return getEObjectFromSegment(container, segment);
   }

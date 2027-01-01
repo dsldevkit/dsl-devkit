@@ -134,7 +134,7 @@ public class ExportJvmModelGenerator extends JvmModelGenerator {
    * @return {@code true} if the type is an interface
    */
   private boolean isInterface(final JvmDeclaredType type) {
-    return type instanceof JvmGenericType && ((JvmGenericType) type).isInterface();
+    return type instanceof JvmGenericType genericType && genericType.isInterface();
   }
 
 }

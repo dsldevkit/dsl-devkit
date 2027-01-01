@@ -118,8 +118,8 @@ public final class GenModelUtil2 {
       final Resource res = getGenModelResource(eModelElement);
       if (res != null) {
         Object result = res.getContents().get(0);
-        if (result instanceof GenModel) {
-          return (GenModel) result;
+        if (result instanceof GenModel genModel) {
+          return genModel;
         }
       }
     } catch (final IllegalStateException e) {

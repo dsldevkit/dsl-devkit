@@ -556,12 +556,12 @@ public class ReorderingHiddenTokenSequencer implements IHiddenTokenSequencer, IS
   private List<INode> getTrailingCommentsIncludingWhitespace(final INode node) {
     if (node instanceof ICompositeNode) {
       for (INode child : node.getAsTreeIterable().reverse()) {
-        if (child instanceof ILeafNode && !((ILeafNode) child).isHidden()) {
-          return getTrailingCommentsIncludingWhitespace((ILeafNode) child);
+        if (child instanceof ILeafNode leaf && !leaf.isHidden()) {
+          return getTrailingCommentsIncludingWhitespace(leaf);
         }
       }
-    } else if (node instanceof ILeafNode) {
-      return getTrailingCommentsIncludingWhitespace((ILeafNode) node);
+    } else if (node instanceof ILeafNode leafNode) {
+      return getTrailingCommentsIncludingWhitespace(leafNode);
     }
     return Collections.emptyList();
   }
@@ -577,12 +577,12 @@ public class ReorderingHiddenTokenSequencer implements IHiddenTokenSequencer, IS
   private List<INode> getLeadingCommentsIncludingWhitespace(final INode node) {
     if (node instanceof ICompositeNode) {
       for (INode child : node.getAsTreeIterable()) {
-        if (child instanceof ILeafNode && !((ILeafNode) child).isHidden()) {
-          return getLeadingCommentsIncludingWhitespace((ILeafNode) child);
+        if (child instanceof ILeafNode leaf && !leaf.isHidden()) {
+          return getLeadingCommentsIncludingWhitespace(leaf);
         }
       }
-    } else if (node instanceof ILeafNode) {
-      return getLeadingCommentsIncludingWhitespace((ILeafNode) node);
+    } else if (node instanceof ILeafNode leafNode) {
+      return getLeadingCommentsIncludingWhitespace(leafNode);
     }
     return Collections.emptyList();
   }

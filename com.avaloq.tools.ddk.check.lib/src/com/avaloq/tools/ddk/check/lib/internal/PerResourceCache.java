@@ -50,10 +50,10 @@ public final class PerResourceCache implements IResourceCache {
       throw new IllegalArgumentException(Messages.PerResourceCache_NullContext);
     }
     Resource res = context.eResource();
-    if (!(res instanceof XtextResource)) {
+    if (!(res instanceof XtextResource xtextResource)) {
       throw new IllegalStateException(Messages.PerResourceCache_NotAnXtextResource);
     }
-    return ((XtextResource) res).getCache().get(this, res, cacheProvider);
+    return xtextResource.getCache().get(this, res, cacheProvider);
   }
 
   @Override

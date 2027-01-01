@@ -326,18 +326,17 @@ public abstract class AbstractXtextTestUtil extends AbstractTestUtil implements 
     // CHECKSTYLE:OFF MagicNumber
     StringBuilder errorMessage = new StringBuilder(50);
     // CHECKSTYLE:ON
-    if (diagnostic instanceof AbstractValidationDiagnostic) {
-      AbstractValidationDiagnostic avd = (AbstractValidationDiagnostic) diagnostic;
+    if (diagnostic instanceof AbstractValidationDiagnostic avd) {
       errorMessage.append("Unexpected issue found. Code '");
       errorMessage.append(avd.getIssueCode()).append("'\n");
       errorMessage.append(avd.getMessage());
-      if (avd instanceof FeatureBasedDiagnostic && ((FeatureBasedDiagnostic) avd).getFeature() != null) {
-        List<INode> nodes = NodeModelUtils.findNodesForFeature(avd.getSourceEObject(), ((FeatureBasedDiagnostic) avd).getFeature());
+      if (avd instanceof FeatureBasedDiagnostic featureDiagnostic && featureDiagnostic.getFeature() != null) {
+        List<INode> nodes = NodeModelUtils.findNodesForFeature(avd.getSourceEObject(), featureDiagnostic.getFeature());
         if (nodes != null && !nodes.isEmpty()) {
           return new Pair<Integer, String>(findFirstNonHiddenLeafNode(nodes.get(0)).getTotalOffset(), errorMessage.toString());
         }
-      } else if (avd instanceof RangeBasedDiagnostic) {
-        return new Pair<Integer, String>(((RangeBasedDiagnostic) avd).getOffset(), errorMessage.toString());
+      } else if (avd instanceof RangeBasedDiagnostic rangeDiagnostic) {
+        return new Pair<Integer, String>(rangeDiagnostic.getOffset(), errorMessage.toString());
       } else {
         return new Pair<Integer, String>(NodeModelUtils.getNode(avd.getSourceEObject()).getTotalOffset(), errorMessage.toString());
       }

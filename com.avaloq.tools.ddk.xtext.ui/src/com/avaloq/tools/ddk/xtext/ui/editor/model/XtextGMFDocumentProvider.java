@@ -34,8 +34,7 @@ public class XtextGMFDocumentProvider extends ResponsiveXtextDocumentProvider {
 
   @Override
   protected void doSaveDocument(final IProgressMonitor monitor, final Object element, final IDocument document, final boolean overwrite) throws CoreException {
-    if (document instanceof XtextGMFDocument) {
-      XtextGMFDocument documentImpl = (XtextGMFDocument) document;
+    if (document instanceof XtextGMFDocument documentImpl) {
       super.doSaveDocument(monitor, element, documentImpl.createFullContentsDocument(), overwrite);
     } else {
       super.doSaveDocument(monitor, element, document, overwrite);
@@ -45,8 +44,7 @@ public class XtextGMFDocumentProvider extends ResponsiveXtextDocumentProvider {
   @Override
   protected boolean setDocumentContent(final IDocument document, final IEditorInput editorInput, final String encoding) throws CoreException {
     boolean result = super.setDocumentContent(document, editorInput, encoding);
-    if (result && document instanceof XtextGMFDocument) {
-      XtextGMFDocument castedDocument = (XtextGMFDocument) document;
+    if (result && document instanceof XtextGMFDocument castedDocument) {
       // When the file contents are replaced, the superclass method FileDocumentProvider.handleElementContentChanged
       // creates a *new* document as part of the update. Along the way, a new Wfd resource is loaded into this new document.
       // But this new document is thrown away, along with the new resource containing the replaced diagram content!
@@ -57,8 +55,8 @@ public class XtextGMFDocumentProvider extends ResponsiveXtextDocumentProvider {
       // loose the new diagram part.
       if (getElementInfo(editorInput) != null) {
         IDocument mappedDocument = getElementInfo(editorInput).fDocument;
-        if (mappedDocument != document && mappedDocument instanceof XtextGMFDocument) { // NOPMD
-          ((XtextGMFDocument) mappedDocument).updateResourceDiagram(castedDocument);
+        if (mappedDocument != document && mappedDocument instanceof XtextGMFDocument mappedGmfDocument) { // NOPMD
+          mappedGmfDocument.updateResourceDiagram(castedDocument);
         }
       }
       // Set the document content so that it only contains the Xtext part.

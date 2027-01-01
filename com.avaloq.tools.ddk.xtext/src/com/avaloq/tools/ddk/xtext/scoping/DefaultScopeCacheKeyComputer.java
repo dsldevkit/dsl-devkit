@@ -87,10 +87,9 @@ public class DefaultScopeCacheKeyComputer implements IScopeCacheKeyComputer {
 
     @Override
     public boolean equals(final Object obj) {
-      if (!(obj instanceof CacheKey)) {
+      if (!(obj instanceof CacheKey other)) {
         return false;
       }
-      CacheKey other = (CacheKey) obj;
       return referenceOrType.equals(other.referenceOrType) && scopeName.equals(other.scopeName) && context.equals(other.context);
     }
   }

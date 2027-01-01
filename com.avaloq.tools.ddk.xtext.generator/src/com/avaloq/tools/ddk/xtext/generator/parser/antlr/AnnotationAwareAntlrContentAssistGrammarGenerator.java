@@ -988,22 +988,22 @@ public class AnnotationAwareAntlrContentAssistGrammarGenerator extends AbstractA
 
   @Override
   protected CharSequence compileRule(final Object it, final Grammar grammar, final AntlrOptions options) {
-    if (it instanceof Alternatives) {
-      return _compileRule((Alternatives) it, grammar, options);
-    } else if (it instanceof Group) {
-      return _compileRule((Group) it, grammar, options);
-    } else if (it instanceof UnorderedGroup) {
-      return _compileRule((UnorderedGroup) it, grammar, options);
-    } else if (it instanceof Assignment) {
-      return _compileRule((Assignment) it, grammar, options);
-    } else if (it instanceof EnumRule) {
-      return _compileRule((EnumRule) it, grammar, options);
-    } else if (it instanceof ParserRule) {
-      return _compileRule((ParserRule) it, grammar, options);
-    } else if (it instanceof TerminalRule) {
-      return _compileRule((TerminalRule) it, grammar, options);
-    } else if (it instanceof String) {
-      return _compileRule((String) it, grammar, options);
+    if (it instanceof Alternatives alternatives) {
+      return _compileRule(alternatives, grammar, options);
+    } else if (it instanceof Group group) {
+      return _compileRule(group, grammar, options);
+    } else if (it instanceof UnorderedGroup unorderedGroup) {
+      return _compileRule(unorderedGroup, grammar, options);
+    } else if (it instanceof Assignment assignment) {
+      return _compileRule(assignment, grammar, options);
+    } else if (it instanceof EnumRule enumRule) {
+      return _compileRule(enumRule, grammar, options);
+    } else if (it instanceof ParserRule parserRule) {
+      return _compileRule(parserRule, grammar, options);
+    } else if (it instanceof TerminalRule terminalRule) {
+      return _compileRule(terminalRule, grammar, options);
+    } else if (it instanceof String string) {
+      return _compileRule(string, grammar, options);
     } else {
       throw new IllegalArgumentException("Unhandled parameter types: "
           + Arrays.<Object> asList(it, grammar, options).toString());
@@ -1012,18 +1012,18 @@ public class AnnotationAwareAntlrContentAssistGrammarGenerator extends AbstractA
 
   @Override
   protected String assignmentEbnf(final AbstractElement it, final Assignment assignment, final AntlrOptions options, final boolean supportsActions) {
-    if (it instanceof Alternatives) {
-      return _assignmentEbnf((Alternatives) it, assignment, options, supportsActions);
-    } else if (it instanceof Group) {
-      return _assignmentEbnf((Group) it, assignment, options, supportsActions);
-    } else if (it instanceof Action) {
-      return _assignmentEbnf((Action) it, assignment, options, supportsActions);
-    } else if (it instanceof Assignment) {
-      return _assignmentEbnf((Assignment) it, assignment, options, supportsActions);
-    } else if (it instanceof CrossReference) {
-      return _assignmentEbnf((CrossReference) it, assignment, options, supportsActions);
-    } else if (it instanceof RuleCall) {
-      return _assignmentEbnf((RuleCall) it, assignment, options, supportsActions);
+    if (it instanceof Alternatives alternatives) {
+      return _assignmentEbnf(alternatives, assignment, options, supportsActions);
+    } else if (it instanceof Group group) {
+      return _assignmentEbnf(group, assignment, options, supportsActions);
+    } else if (it instanceof Action action) {
+      return _assignmentEbnf(action, assignment, options, supportsActions);
+    } else if (it instanceof Assignment nestedAssignment) {
+      return _assignmentEbnf(nestedAssignment, assignment, options, supportsActions);
+    } else if (it instanceof CrossReference crossReference) {
+      return _assignmentEbnf(crossReference, assignment, options, supportsActions);
+    } else if (it instanceof RuleCall ruleCall) {
+      return _assignmentEbnf(ruleCall, assignment, options, supportsActions);
     } else if (it != null) {
       return _assignmentEbnf(it, assignment, options, supportsActions);
     } else {
@@ -1034,12 +1034,12 @@ public class AnnotationAwareAntlrContentAssistGrammarGenerator extends AbstractA
 
   @Override
   protected String crossrefEbnf(final AbstractElement it, final CrossReference ref, final boolean supportActions) {
-    if (it instanceof Alternatives) {
-      return _crossrefEbnf((Alternatives) it, ref, supportActions);
-    } else if (it instanceof Keyword) {
-      return _crossrefEbnf((Keyword) it, ref, supportActions);
-    } else if (it instanceof RuleCall) {
-      return _crossrefEbnf((RuleCall) it, ref, supportActions);
+    if (it instanceof Alternatives alternatives) {
+      return _crossrefEbnf(alternatives, ref, supportActions);
+    } else if (it instanceof Keyword keyword) {
+      return _crossrefEbnf(keyword, ref, supportActions);
+    } else if (it instanceof RuleCall ruleCall) {
+      return _crossrefEbnf(ruleCall, ref, supportActions);
     } else if (it != null) {
       return _crossrefEbnf(it, ref, supportActions);
     } else {
@@ -1050,10 +1050,10 @@ public class AnnotationAwareAntlrContentAssistGrammarGenerator extends AbstractA
 
   @Override
   protected String crossrefEbnf(final AbstractRule it, final RuleCall call, final CrossReference ref, final boolean supportActions) {
-    if (it instanceof EnumRule) {
-      return _crossrefEbnf((EnumRule) it, call, ref, supportActions);
-    } else if (it instanceof TerminalRule) {
-      return _crossrefEbnf((TerminalRule) it, call, ref, supportActions);
+    if (it instanceof EnumRule enumRule) {
+      return _crossrefEbnf(enumRule, call, ref, supportActions);
+    } else if (it instanceof TerminalRule terminalRule) {
+      return _crossrefEbnf(terminalRule, call, ref, supportActions);
     } else if (it != null) {
       return _crossrefEbnf(it, call, ref, supportActions);
     } else {
@@ -1064,22 +1064,22 @@ public class AnnotationAwareAntlrContentAssistGrammarGenerator extends AbstractA
 
   @Override
   protected String ebnf2(final AbstractElement it, final AntlrOptions options, final boolean supportActions) {
-    if (it instanceof Alternatives) {
-      return _ebnf2((Alternatives) it, options, supportActions);
-    } else if (it instanceof Group) {
-      return _ebnf2((Group) it, options, supportActions);
-    } else if (it instanceof UnorderedGroup) {
-      return _ebnf2((UnorderedGroup) it, options, supportActions);
-    } else if (it instanceof Action) {
-      return _ebnf2((Action) it, options, supportActions);
-    } else if (it instanceof Assignment) {
-      return _ebnf2((Assignment) it, options, supportActions);
-    } else if (it instanceof EnumLiteralDeclaration) {
-      return _ebnf2((EnumLiteralDeclaration) it, options, supportActions);
-    } else if (it instanceof Keyword) {
-      return _ebnf2((Keyword) it, options, supportActions);
-    } else if (it instanceof RuleCall) {
-      return _ebnf2((RuleCall) it, options, supportActions);
+    if (it instanceof Alternatives alternatives) {
+      return _ebnf2(alternatives, options, supportActions);
+    } else if (it instanceof Group group) {
+      return _ebnf2(group, options, supportActions);
+    } else if (it instanceof UnorderedGroup unorderedGroup) {
+      return _ebnf2(unorderedGroup, options, supportActions);
+    } else if (it instanceof Action action) {
+      return _ebnf2(action, options, supportActions);
+    } else if (it instanceof Assignment assignment) {
+      return _ebnf2(assignment, options, supportActions);
+    } else if (it instanceof EnumLiteralDeclaration enumLiteralDeclaration) {
+      return _ebnf2(enumLiteralDeclaration, options, supportActions);
+    } else if (it instanceof Keyword keyword) {
+      return _ebnf2(keyword, options, supportActions);
+    } else if (it instanceof RuleCall ruleCall) {
+      return _ebnf2(ruleCall, options, supportActions);
     } else if (it != null) {
       return _ebnf2(it, options, supportActions);
     } else {

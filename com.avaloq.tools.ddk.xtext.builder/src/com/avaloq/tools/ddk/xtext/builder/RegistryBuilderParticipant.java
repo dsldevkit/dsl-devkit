@@ -197,10 +197,10 @@ public class RegistryBuilderParticipant extends org.eclipse.xtext.builder.impl.R
    */
   private boolean initializeParticipant(final IXtextBuilderParticipant participant) {
     String languageId = null;
-    if (participant instanceof IGeneratorModuleProvider) {
-      languageId = ((IGeneratorModuleProvider) participant).getGeneratorModuleId();
-    } else if (participant instanceof ILanguageSpecificBuilderParticipant) {
-      languageId = ((ILanguageSpecificBuilderParticipant) participant).getLanguageId();
+    if (participant instanceof IGeneratorModuleProvider generatorModuleProvider) {
+      languageId = generatorModuleProvider.getGeneratorModuleId();
+    } else if (participant instanceof ILanguageSpecificBuilderParticipant languageSpecificBuilderParticipant) {
+      languageId = languageSpecificBuilderParticipant.getLanguageId();
     }
     if (languageId != null && !BuilderParticipantSettings.isBuilderParticipantEnabled(languageId)) {
       return false;
@@ -282,14 +282,12 @@ public class RegistryBuilderParticipant extends org.eclipse.xtext.builder.impl.R
       if (add) {
         try {
           Object participant = element.createExecutableExtension(ATT_CLASS);
-          if (participant instanceof IXtextBuilderParticipant) {
-            IXtextBuilderParticipant xtextBuilderParticipant = (IXtextBuilderParticipant) participant;
+          if (participant instanceof IXtextBuilderParticipant xtextBuilderParticipant) {
             if (classToParticipant.containsKey(className)) {
               LOG.warn("The builder participant '" + className + "' was registered twice."); //$NON-NLS-1$ //$NON-NLS-2$
             }
             classToParticipant.put(className, xtextBuilderParticipant);
-            if (participant instanceof ILanguageSpecificBuilderParticipant) {
-              ILanguageSpecificBuilderParticipant languageSpecificBuilderParticipant = (ILanguageSpecificBuilderParticipant) participant;
+            if (participant instanceof ILanguageSpecificBuilderParticipant languageSpecificBuilderParticipant) {
               String languageId = languageSpecificBuilderParticipant.getLanguageId();
               registerLanguageSpecificBuilderParticipant(languageId, languageSpecificBuilderParticipant);
             } else {
@@ -305,8 +303,7 @@ public class RegistryBuilderParticipant extends org.eclipse.xtext.builder.impl.R
         }
       } else {
         IXtextBuilderParticipant xtextBuilderParticipant = classToParticipant.remove(className);
-        if (xtextBuilderParticipant instanceof ILanguageSpecificBuilderParticipant) {
-          ILanguageSpecificBuilderParticipant languageSpecificBuilderParticipant = ((ILanguageSpecificBuilderParticipant) xtextBuilderParticipant);
+        if (xtextBuilderParticipant instanceof ILanguageSpecificBuilderParticipant languageSpecificBuilderParticipant) {
           String languageId = languageSpecificBuilderParticipant.getLanguageId();
           unregisterLanguageSpecificBuilderParticipant(languageId, languageSpecificBuilderParticipant);
         } else if (xtextBuilderParticipant != null) {

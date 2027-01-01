@@ -68,8 +68,8 @@ public class CompoundStep extends AbstractStep {
     for (final AbstractStep step : getSteps()) {
       getExecutedSteps().add(step);
       try {
-        if (step instanceof CompoundStep) {
-          ((CompoundStep) step).runIgnoreAndContinue();
+        if (step instanceof CompoundStep compoundStep) {
+          compoundStep.runIgnoreAndContinue();
         } else {
           step.run();
         }
@@ -92,8 +92,8 @@ public class CompoundStep extends AbstractStep {
     if (getUndoStep() != NullStep.INSTANCE) {
       AbstractStep undoStep = getUndoStep();
       try {
-        if (undoStep instanceof CompoundStep) {
-          ((CompoundStep) undoStep).runIgnoreAndContinue();
+        if (undoStep instanceof CompoundStep compoundUndoStep) {
+          compoundUndoStep.runIgnoreAndContinue();
         } else {
           undoStep.run();
         }
@@ -137,8 +137,7 @@ public class CompoundStep extends AbstractStep {
     Assert.isNotNull(multipleTestProblems, "multipleTestProblems");
     Assert.isNotNull(step, ARGUMENT_STEP);
     Assert.isNotNull(throwable, ARGUMENT_THROWABLE);
-    if (throwable instanceof MultipleTestProblems) {
-      MultipleTestProblems caughtMultipleTestProblems = (MultipleTestProblems) throwable;
+    if (throwable instanceof MultipleTestProblems caughtMultipleTestProblems) {
       for (Throwable problem : caughtMultipleTestProblems.getProblems()) {
         // discard all precondition violations and continue with the undo operations.
         if (!(problem instanceof TestAbortedException)) {

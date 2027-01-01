@@ -43,8 +43,8 @@ public class BreakpointRulerMenu extends CompoundContributionItem {
       for (String actionId : ACTION_IDS) {
         IAction action = editor.getAction(actionId);
         if (action != null) {
-          if (action instanceof IUpdate) {
-            ((IUpdate) action).update();
+          if (action instanceof IUpdate update) {
+            update.update();
           }
           items.add(new ActionContributionItem(action));
         }
@@ -57,6 +57,6 @@ public class BreakpointRulerMenu extends CompoundContributionItem {
     IWorkbenchWindow window = PlatformUI.getWorkbench().getActiveWorkbenchWindow();
     IWorkbenchPage page = window != null ? window.getActivePage() : null;
     IEditorPart editor = page != null ? page.getActiveEditor() : null;
-    return editor instanceof ITextEditor ? (ITextEditor) editor : null;
+    return editor instanceof ITextEditor textEditor ? textEditor : null;
   }
 }

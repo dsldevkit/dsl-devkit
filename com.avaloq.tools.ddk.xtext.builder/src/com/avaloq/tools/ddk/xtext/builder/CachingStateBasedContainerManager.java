@@ -52,8 +52,8 @@ public class CachingStateBasedContainerManager extends StateBasedContainerManage
 
   @Override
   protected synchronized IContainer createContainer(final String handle, final IResourceDescriptions resourceDescriptions) {
-    final IResourceDescriptions descriptionsKey = resourceDescriptions instanceof CurrentDescriptions2.ResourceSetAware
-        ? ((CurrentDescriptions2.ResourceSetAware) resourceDescriptions).getDelegate()
+    final IResourceDescriptions descriptionsKey = resourceDescriptions instanceof CurrentDescriptions2.ResourceSetAware resourceSetAware
+        ? resourceSetAware.getDelegate()
         : resourceDescriptions;
 
     Map<String, WeakReference<IContainer>> containersMap = descriptionsContainersCache.get(descriptionsKey);
@@ -99,8 +99,8 @@ public class CachingStateBasedContainerManager extends StateBasedContainerManage
       this.resourceDescriptions = resourceDescriptions;
       this.handle = handle;
       this.containerState = containerState;
-      if (resourceDescriptions instanceof IResourceDescription.Event.Source) {
-        ((IResourceDescription.Event.Source) resourceDescriptions).addListener(this);
+      if (resourceDescriptions instanceof IResourceDescription.Event.Source source) {
+        source.addListener(this);
       }
     }
 
@@ -152,11 +152,8 @@ public class CachingStateBasedContainerManager extends StateBasedContainerManage
       // Do *not* add the context resource description itself if we're in the first phase of a build: 'desc' itself
       // may not be in any consistent state, and adding it to the containers may result in recursive invocations of
       // getEObjectDescriptions(), leading to a stack overflow since it may in turn invoke getVisibleContainers() again.
-      if (desc instanceof DefaultResourceDescription) {
-        DefaultResourceDescription d = (DefaultResourceDescription) desc;
-        if (BuildPhases.isIndexing(d.getResource())) {
-          return result;
-        }
+      if (desc instanceof DefaultResourceDescription d && BuildPhases.isIndexing(d.getResource())) {
+        return result;
       }
       // the IResourceDescription was found nowhere, add it to the first one that matches the description's domain.
       IDomain descDomain = mapper.map(descURI);

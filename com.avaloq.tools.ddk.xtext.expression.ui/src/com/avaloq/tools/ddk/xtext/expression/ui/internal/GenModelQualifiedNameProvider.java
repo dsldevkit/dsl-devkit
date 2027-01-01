@@ -35,8 +35,8 @@ public class GenModelQualifiedNameProvider extends AbstractImpl {
     return cache.get(Tuples.pair(obj, getCacheKey()), obj.eResource(), new Provider<QualifiedName>() {
       @Override
       public QualifiedName get() {
-        if (obj instanceof GenPackage) {
-          String nsUri = ((GenPackage) obj).getNSURI();
+        if (obj instanceof GenPackage genPackage) {
+          String nsUri = genPackage.getNSURI();
           return nsUri != null ? QualifiedName.create(nsUri) : null;
         }
         return null;

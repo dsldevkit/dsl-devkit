@@ -48,8 +48,7 @@ public class BundleAwareTypeProvider extends ClasspathTypeProvider {
   protected BinaryClassFinder createBinaryClassFinder(final ClassLoader classLoader) {
     if (getResourceSet() instanceof XtextResourceSet) {
       Object context = ((XtextResourceSet) getResourceSet()).getClasspathURIContext();
-      if (context instanceof Bundle) {
-        Bundle bundle = (Bundle) context;
+      if (context instanceof Bundle bundle) {
         return new BundleClassFinder(classLoader, bundle);
       }
     }

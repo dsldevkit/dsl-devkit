@@ -579,11 +579,11 @@ public abstract class AbstractStreamingFingerprintComputer implements IFingerpri
    *          hasher to stream to
    */
   protected void fingerprintExpr(final Object obj, final EObject context, final FingerprintOrder order, final FingerprintIndirection indirection, final Hasher hasher) {
-    if (obj instanceof EObject) {
+    if (obj instanceof EObject eObject) {
       if (indirection == FingerprintIndirection.INDIRECT) {
-        fingerprintIndirection((EObject) obj, context, null, hasher);
+        fingerprintIndirection(eObject, context, null, hasher);
       } else {
-        fingerprintEObject((EObject) obj, context, hasher);
+        fingerprintEObject(eObject, context, hasher);
       }
     } else if (obj instanceof Iterable) {
       fingerprintIterable((Iterable<? extends Object>) obj, context, order, indirection, hasher); // Unchecked

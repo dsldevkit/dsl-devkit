@@ -54,10 +54,10 @@ public class MultipleTestProblems extends AssertionError {
    *          the {@link Throwable} to be added, must not be {@code null}
    */
   public final void addProblem(final Throwable problem) {
-    if (problem instanceof MultipleTestProblems) {
-      addProblems((MultipleTestProblems) problem);
-    } else if (problem instanceof MultipleFailuresError) {
-      addProblems(((MultipleFailuresError) problem).getFailures());
+    if (problem instanceof MultipleTestProblems multipleTestProblems) {
+      addProblems(multipleTestProblems);
+    } else if (problem instanceof MultipleFailuresError multipleFailuresError) {
+      addProblems(multipleFailuresError.getFailures());
     } else {
       problems.add(problem);
     }
@@ -136,11 +136,11 @@ public class MultipleTestProblems extends AssertionError {
     }
     if (problems.size() == 1) {
       final Throwable problem = problems.get(0);
-      if (problem instanceof RuntimeException) {
-        throw (RuntimeException) problem;
+      if (problem instanceof RuntimeException runtimeException) {
+        throw runtimeException;
       }
-      if (problem instanceof Error) {
-        throw (Error) problem;
+      if (problem instanceof Error error) {
+        throw error;
       }
     }
     printStackTrace(); // NOPMD

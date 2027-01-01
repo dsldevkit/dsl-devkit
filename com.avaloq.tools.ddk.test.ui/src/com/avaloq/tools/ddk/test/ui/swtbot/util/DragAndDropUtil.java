@@ -303,12 +303,12 @@ public class DragAndDropUtil {
    */
   private static <T extends Widget> Rectangle absoluteLocation(final AbstractSWTBot<T> item) {
     AbstractSWTBot<?> bot;
-    if (item instanceof SWTBotTreeItem) {
-      bot = new SWTBotTreeItemForDnd(((SWTBotTreeItem) item).widget);
-    } else if (item instanceof SWTBotTableItem) {
-      bot = new SWTBotTableItemForDnd(((SWTBotTableItem) item).widget);
-    } else if (item instanceof SWTBotStyledText) {
-      bot = new SWTBotStyledTextForDnd(((SWTBotStyledText) item).widget);
+    if (item instanceof SWTBotTreeItem treeItem) {
+      bot = new SWTBotTreeItemForDnd(treeItem.widget);
+    } else if (item instanceof SWTBotTableItem tableItem) {
+      bot = new SWTBotTableItemForDnd(tableItem.widget);
+    } else if (item instanceof SWTBotStyledText styledText) {
+      bot = new SWTBotStyledTextForDnd(styledText.widget);
     } else {
       bot = item;
     }

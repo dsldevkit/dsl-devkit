@@ -83,7 +83,7 @@ public abstract class AbstractOutlineTreeProvider extends BackgroundOutlineTreeP
   private boolean isRelevantElement(final EObject modelElement) {
     // check if modelElement is a relevant EClass
     for (ENamedElement element : getRelevantElements()) {
-      if (element instanceof EClass && ((EClass) element).isInstance(modelElement)) {
+      if (element instanceof EClass eClass && eClass.isInstance(modelElement)) {
         return true;
       }
     }
@@ -110,10 +110,10 @@ public abstract class AbstractOutlineTreeProvider extends BackgroundOutlineTreeP
   public void _createChildren(final IOutlineNode parentNode, final EObject modelElement) {
     // CHECKSTYLE:CHECK-ON
     if (modelElement != null && parentNode.hasChildren()) {
-      if (parentNode instanceof DocumentRootNode) {
-        internalCreateChildren((DocumentRootNode) parentNode, modelElement);
-      } else if (parentNode instanceof EStructuralFeatureNode) {
-        internalCreateChildren((EStructuralFeatureNode) parentNode, modelElement);
+      if (parentNode instanceof DocumentRootNode rootNode) {
+        internalCreateChildren(rootNode, modelElement);
+      } else if (parentNode instanceof EStructuralFeatureNode featureNode) {
+        internalCreateChildren(featureNode, modelElement);
       } else {
         internalCreateChildren(parentNode, modelElement);
       }
@@ -190,7 +190,7 @@ public abstract class AbstractOutlineTreeProvider extends BackgroundOutlineTreeP
         if (getRelevantElements().contains(feature)) {
           createNodeDispatcher.invoke(parentNode, modelElement, feature);
         }
-      } else if (feature instanceof EReference && ((EReference) feature).isContainment()) { // only consider containment references
+      } else if (feature instanceof EReference reference && reference.isContainment()) { // only consider containment references
         IOutlineNode listNode = null;
         EList<EObject> featureElements;
         Object value = modelElement.eGet(feature);

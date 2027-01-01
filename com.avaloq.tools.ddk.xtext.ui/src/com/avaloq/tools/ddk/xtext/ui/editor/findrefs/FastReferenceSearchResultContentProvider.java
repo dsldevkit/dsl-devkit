@@ -66,30 +66,30 @@ public class FastReferenceSearchResultContentProvider extends ReferenceSearchRes
   public FastReferenceSearchResultContentProvider(final IResourceDescriptions resourceDescriptions) {
     super(resourceDescriptions);
     this.resourceDescriptions = resourceDescriptions;
-    if (resourceDescriptions instanceof IResourceDescription.Event.Source) {
-      ((IResourceDescription.Event.Source) resourceDescriptions).addListener(this);
+    if (resourceDescriptions instanceof IResourceDescription.Event.Source eventSource) {
+      eventSource.addListener(this);
     }
   }
 
   @Override
   public Object[] getChildren(final Object parentElement) {
-    if (parentElement instanceof ReferenceSearchViewTreeNode) {
-      return Iterables.toArray(((ReferenceSearchViewTreeNode) parentElement).getChildren(), ReferenceSearchViewTreeNode.class);
+    if (parentElement instanceof ReferenceSearchViewTreeNode node) {
+      return Iterables.toArray(node.getChildren(), ReferenceSearchViewTreeNode.class);
     }
     return new Object[0];
   }
 
   @Override
   public Object getParent(final Object element) {
-    if (element instanceof ReferenceSearchViewTreeNode) {
-      return ((ReferenceSearchViewTreeNode) element).getParent();
+    if (element instanceof ReferenceSearchViewTreeNode node) {
+      return node.getParent();
     }
     return null;
   }
 
   @Override
   public boolean hasChildren(final Object element) {
-    return element instanceof ReferenceSearchViewTreeNode && !((ReferenceSearchViewTreeNode) element).getChildren().isEmpty();
+    return element instanceof ReferenceSearchViewTreeNode node && !node.getChildren().isEmpty();
   }
 
   @Override
@@ -109,14 +109,14 @@ public class FastReferenceSearchResultContentProvider extends ReferenceSearchRes
   public void inputChanged(final Viewer v, final Object oldInput, final Object newInput) {
     synchronized (v) {
       rootNodes.clear();
-      if (oldInput instanceof ReferenceSearchResult) {
-        ((ReferenceSearchResult) oldInput).removeListener(this);
+      if (oldInput instanceof ReferenceSearchResult oldResult) {
+        oldResult.removeListener(this);
       }
-      if (newInput instanceof ReferenceSearchResult && v instanceof TreeViewer) {
-        ((ReferenceSearchResult) newInput).addListener(this);
-        this.viewer = (TreeViewer) v;
+      if (newInput instanceof ReferenceSearchResult newResult && v instanceof TreeViewer treeViewer) {
+        newResult.addListener(this);
+        this.viewer = treeViewer;
         // iterate a copy: the search job may still be appending to the live list
-        for (IReferenceDescription referenceDescription : Lists.newArrayList(((ReferenceSearchResult) newInput).getMatchingReferences())) {
+        for (IReferenceDescription referenceDescription : Lists.newArrayList(newResult.getMatchingReferences())) {
           if (referenceDescription != null) {
             addReference(referenceDescription);
           }
@@ -171,8 +171,8 @@ public class FastReferenceSearchResultContentProvider extends ReferenceSearchRes
 
   @Override
   public void searchResultChanged(final SearchResultEvent e) {
-    if (e instanceof Added) {
-      addReference(((Added) e).getReferenceDescription());
+    if (e instanceof Added added) {
+      addReference(added.getReferenceDescription());
       if (!isUIUpdateScheduled) {
         isUIUpdateScheduled = true;
         new UIUpdater().schedule();
