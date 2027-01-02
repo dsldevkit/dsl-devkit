@@ -29,7 +29,7 @@ public class ExportFormattingTest extends AbstractFormattingTest {
   @Override
   protected String getResourceContent(final String sourceFileName) {
     // return content with line terminators as will be produced by formatter
-    return TestSource.normalizeLineSeparators(super.getResourceContent(sourceFileName), System.getProperty("line.separator"));
+    return TestSource.normalizeLineSeparators(super.getResourceContent(sourceFileName), System.lineSeparator());
   }
 
 }

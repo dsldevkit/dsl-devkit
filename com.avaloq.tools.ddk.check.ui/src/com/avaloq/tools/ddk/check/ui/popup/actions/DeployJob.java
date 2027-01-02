@@ -204,7 +204,7 @@ public class DeployJob extends Job {
       rs.getURIResourceMap().put(uri, resource);
       EcoreUtil.resolveAll(resource);
       CheckConfiguration checkConfig = (CheckConfiguration) resource.getContents().get(0);
-      assert checkConfig != null;
+      assert checkConfig != null : "the check configuration must not be null"; //$NON-NLS-1$
     } catch (IOException e) {
       LOGGER.error(NLS.bind(Messages.DeployJob_ExceptionWhileReadingTheCheckConfigurationFile, uriString), e);
       throw new DeployException(e);
@@ -227,8 +227,8 @@ public class DeployJob extends Job {
           if (resource instanceof IProject) {
             return true;
           }
-          if (resource instanceof IFile && CheckCfgConstants.FILE_EXTENSION.equalsIgnoreCase(resource.getFileExtension())) {
-            checkCfgFiles.add((IFile) resource);
+          if (resource instanceof IFile file && CheckCfgConstants.FILE_EXTENSION.equalsIgnoreCase(resource.getFileExtension())) {
+            checkCfgFiles.add(file);
             return false;
           }
           if (isProjectJarIgnoreResource(resource)) {

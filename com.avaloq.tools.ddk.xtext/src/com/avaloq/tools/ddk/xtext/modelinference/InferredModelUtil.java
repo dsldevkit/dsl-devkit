@@ -59,8 +59,8 @@ public class InferredModelUtil {
   public static @Nullable IInferredModelAssociations getModelAssociations(final @Nullable EObject eObject) {
     if (eObject != null) {
       Resource resource = eObject.eResource();
-      if (resource instanceof XtextResource) {
-        return ((XtextResource) resource).getResourceServiceProvider().get(IInferredModelAssociations.class);
+      if (resource instanceof XtextResource xtextResource) {
+        return xtextResource.getResourceServiceProvider().get(IInferredModelAssociations.class);
       }
     }
     return null;

@@ -57,8 +57,7 @@ public class CoreIssueModificationContext implements ICoreModificationContext {
     // On UI threads make use of the editor
     if (Display.getCurrent() != null) {
       IEditorPart editor = editorOpener.open(uri, false);
-      if (editor instanceof XtextEditor) {
-        XtextEditor xtextEditor = (XtextEditor) editor;
+      if (editor instanceof XtextEditor xtextEditor) {
         return new XtextDocumentAdapter(xtextEditor.getDocument());
       }
       return null;

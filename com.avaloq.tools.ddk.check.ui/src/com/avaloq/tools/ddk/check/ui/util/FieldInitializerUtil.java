@@ -52,8 +52,7 @@ public class FieldInitializerUtil {
     IJavaElement elem = null;
     if (selection != null && !selection.isEmpty()) {
       Object o = selection.getFirstElement();
-      if (o instanceof IAdaptable) {
-        IAdaptable adaptable = (IAdaptable) o;
+      if (o instanceof IAdaptable adaptable) {
         elem = adaptable.getAdapter(IJavaElement.class);
         if (elem == null) { // NOPMD
           elem = getSelectedPackage(adaptable);

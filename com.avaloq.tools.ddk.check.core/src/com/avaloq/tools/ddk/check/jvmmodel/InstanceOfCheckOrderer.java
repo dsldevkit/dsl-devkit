@@ -119,7 +119,7 @@ public final class InstanceOfCheckOrderer {
       graph.breakDiamonds();
       if (!graph.isForest()) {
         graph.forestify();
-        assert graph.isForest();
+        assert graph.isForest() : "graph must be a forest after forestify()";
       }
     }
     return graph;

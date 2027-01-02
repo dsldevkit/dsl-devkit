@@ -28,14 +28,14 @@ public class CheckLocationInFileProvider extends JvmLocationInFileProvider {
 
   @Override
   public EStructuralFeature getIdentifierFeature(final EObject object) {
-    if (object instanceof Check) {
-      if (((Check) object).getId() != null) {
+    if (object instanceof Check check) {
+      if (check.getId() != null) {
         return CheckPackage.Literals.CHECK__ID;
       } else {
         return CheckPackage.Literals.CHECK__LABEL;
       }
-    } else if (object instanceof Category) {
-      if (((Category) object).getId() != null) {
+    } else if (object instanceof Category category) {
+      if (category.getId() != null) {
         return CheckPackage.Literals.CATEGORY__ID;
       } else {
         return CheckPackage.Literals.CATEGORY__LABEL;

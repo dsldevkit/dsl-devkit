@@ -121,8 +121,8 @@ public class AcfKeywordHelper implements Adapter {
    */
   public static AcfKeywordHelper getHelper(final EObject context) {
     for (Adapter candidate : context.eResource().getResourceSet().eAdapters()) {
-      if (candidate instanceof AcfKeywordHelper) {
-        return (AcfKeywordHelper) candidate;
+      if (candidate instanceof AcfKeywordHelper acfKeywordHelper) {
+        return acfKeywordHelper;
       }
     }
     return null;

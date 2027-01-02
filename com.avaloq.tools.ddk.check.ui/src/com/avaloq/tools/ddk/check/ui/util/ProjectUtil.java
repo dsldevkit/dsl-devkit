@@ -36,8 +36,8 @@ public final class ProjectUtil {
     if (window != null) {
       IStructuredSelection selection = (IStructuredSelection) window.getSelectionService().getSelection();
       Object firstElement = selection.getFirstElement();
-      if (firstElement instanceof IAdaptable) {
-        return ((IAdaptable) firstElement).getAdapter(IProject.class);
+      if (firstElement instanceof IAdaptable adaptable) {
+        return adaptable.getAdapter(IProject.class);
       }
     }
     return null;

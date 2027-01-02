@@ -138,14 +138,14 @@ public class ExtendedFormattingConfigBasedStream extends FormattingConfigBasedSt
       this.preserveSpaces = this.storedPreserveSpacesValue;
     }
     for (ElementLocator locator : locators) {
-      if (locator instanceof NoFormatLocator) {
+      if (locator instanceof NoFormatLocator noFormatLocator) {
         if (!this.noFormatLocators.remove(locator)) {
           if (locator.getType() == LocatorType.BETWEEN) {
             // In case we are dealing with a 'between' locator we only need to add a NoFormat 'memento'.
             // In this way we do not format anything until the following element
             this.noFormatLocators.add(noFormatMemento);
           } else {
-            this.noFormatLocators.add((NoFormatLocator) locator);
+            this.noFormatLocators.add(noFormatLocator);
           }
           if (this.noFormatLocators.size() == 1 && !this.explicitFormattingOff) {
             this.storedPreserveSpacesValue = this.preserveSpaces;
@@ -260,8 +260,8 @@ public class ExtendedFormattingConfigBasedStream extends FormattingConfigBasedSt
     List<ElementLocator> conditionalNoFormatLocators = Lists.newArrayList();
     List<ElementLocator> parametrizedLocators = Lists.newArrayList();
 
-    if (grammarElement instanceof AbstractElement) {
-      for (ElementPattern pattern : matcher.matchNext((AbstractElement) grammarElement)) {
+    if (grammarElement instanceof AbstractElement abstractElement) {
+      for (ElementPattern pattern : matcher.matchNext(abstractElement)) {
         ElementLocator eloc = pattern.getLocator();
 
         if (eloc instanceof IParametrizedLocator) {
@@ -285,7 +285,7 @@ public class ExtendedFormattingConfigBasedStream extends FormattingConfigBasedSt
     handleNoFormatLocators(noFormatBaseLocators);
 
     if ((last instanceof AbstractRule && hiddenTokenHelper.isComment((AbstractRule) last))
-        || (grammarElement instanceof AbstractRule && hiddenTokenHelper.isComment((AbstractRule) grammarElement))) {
+        || (grammarElement instanceof AbstractRule abstractRule && hiddenTokenHelper.isComment(abstractRule))) {
       processColumnLocatorsBeforeComments();
       if (NodeModelUtils.findActualSemanticObjectFor(currentNode) != null) {
         locators.addAll(collectLocatorsForComments(locators, last, grammarElement));
@@ -312,10 +312,10 @@ public class ExtendedFormattingConfigBasedStream extends FormattingConfigBasedSt
     }
 
     for (ElementLocator locator : result) {
-      if (locator instanceof IndentationLocatorStartFacade) {
-        indentationLevel = indentationLevel + ((IndentationLocatorStartFacade) locator).getIndentation();
-      } else if (locator instanceof IndentationLocatorEndFacade) {
-        indentationLevel = indentationLevel - ((IndentationLocatorEndFacade) locator).getIndentation();
+      if (locator instanceof IndentationLocatorStartFacade startFacade) {
+        indentationLevel = indentationLevel + startFacade.getIndentation();
+      } else if (locator instanceof IndentationLocatorEndFacade endFacade) {
+        indentationLevel = indentationLevel - endFacade.getIndentation();
       }
     }
 
@@ -335,7 +335,7 @@ public class ExtendedFormattingConfigBasedStream extends FormattingConfigBasedSt
   private List<ElementLocator> handleParametrizedLocators(final List<ElementLocator> locators) {
     List<ElementLocator> parameterizedLocators = Lists.newArrayList();
     for (ElementLocator locator : Iterables.filter(locators, Predicates.instanceOf(IParametrizedLocator.class))) {
-      if (locator instanceof IConditionalLocator && !isActive((IConditionalLocator) locator)) {
+      if (locator instanceof IConditionalLocator conditionalLocator && !isActive(conditionalLocator)) {
         continue;
       }
       final LocatorParameterCalculator<?> parameterCalculator = ((IParametrizedLocator) locator).getLocatorParameterCalculator();
@@ -352,14 +352,14 @@ public class ExtendedFormattingConfigBasedStream extends FormattingConfigBasedSt
             columnMap.put(semanticNode, currentColumn);
           }
           Integer parameter = (Integer) calculateParameterMethod.invoke(parameterCalculator, semanticNode, columnMap.get(semanticNode));
-          if (locator instanceof ColumnLocator) {
-            ((ColumnLocator) locator).setColumn(parameter);
+          if (locator instanceof ColumnLocator columnLocator) {
+            columnLocator.setColumn(parameter);
             parameterizedLocators.add(locator);
-          } else if (locator instanceof FixedLocator) {
-            ((FixedLocator) locator).setColumn(parameter);
+          } else if (locator instanceof FixedLocator fixedLocator) {
+            fixedLocator.setColumn(parameter);
             parameterizedLocators.add(locator);
-          } else if (locator instanceof IIndentationLocator) {
-            ((IIndentationLocator) locator).setIndentation(parameter);
+          } else if (locator instanceof IIndentationLocator indentationLocator) {
+            indentationLocator.setIndentation(parameter);
             parameterizedLocators.add(locator);
           }
           // CHECKSTYLE:OFF if the locator activator fails, simply disable the locator instead of completely failing to format a source
@@ -513,8 +513,8 @@ public class ExtendedFormattingConfigBasedStream extends FormattingConfigBasedSt
    */
   public boolean containsOpposite(final List<ElementLocator> locators, final ElementLocator locator) {
     for (ElementLocator candidateLocator : locators) {
-      boolean isSameIndentColumnLocator = candidateLocator instanceof FixedLocator
-          && ((FixedLocator) candidateLocator).getColumn() == ((FixedLocator) locator).getColumn();
+      boolean isSameIndentColumnLocator = candidateLocator instanceof FixedLocator fixedCandidate
+          && fixedCandidate.getColumn() == ((FixedLocator) locator).getColumn();
       if (isSameIndentColumnLocator) {
         boolean isOppositeToAfter = candidateLocator.getRight() != null && locator.getRight() == null;
         boolean isOppositeToBefore = candidateLocator.getLeft() != null && locator.getLeft() == null;
@@ -548,13 +548,13 @@ public class ExtendedFormattingConfigBasedStream extends FormattingConfigBasedSt
     Collections.sort(locators, new Comparator<ElementLocator>() {
       @Override
       public int compare(final ElementLocator o1, final ElementLocator o2) {
-        if (o1 instanceof FixedLocator && o2 instanceof FixedLocator) {
+        if (o1 instanceof FixedLocator firstLocator && o2 instanceof FixedLocator secondLocator) {
           if (o1.getLeft() != null && o2.getLeft() == null) {
             return 1;
           } else if (o1.getLeft() == null && o2.getLeft() != null) {
             return -1;
           } else {
-            return Integer.compare(((FixedLocator) o1).getColumn(), ((FixedLocator) o2).getColumn());
+            return Integer.compare(firstLocator.getColumn(), secondLocator.getColumn());
           }
         } else {
           return 0;
@@ -572,14 +572,14 @@ public class ExtendedFormattingConfigBasedStream extends FormattingConfigBasedSt
   private void processColumnLocators(final List<ElementLocator> locators) {
     Set<Integer> duplicatedColumnLocatorsIndicator = new HashSet<Integer>();
     for (ElementLocator locator : locators) {
-      if (locator instanceof FixedLocator) {
-        if (locator.getRight() != null && !duplicatedColumnLocatorsIndicator.contains(((FixedLocator) locator).getColumn())) {
+      if (locator instanceof FixedLocator fixedLocator) {
+        if (locator.getRight() != null && !duplicatedColumnLocatorsIndicator.contains(fixedLocator.getColumn())) {
           initialIndents.push(indentationLevel);
-          columnIndents.push(((FixedLocator) locator).getColumn());
-          duplicatedColumnLocatorsIndicator.add(((FixedLocator) locator).getColumn());
+          columnIndents.push(fixedLocator.getColumn());
+          duplicatedColumnLocatorsIndicator.add(fixedLocator.getColumn());
         }
         if (locator.getLeft() != null) {
-          int locatorIndexOnStack = columnIndents.lastIndexOf(((FixedLocator) locator).getColumn());
+          int locatorIndexOnStack = columnIndents.lastIndexOf(fixedLocator.getColumn());
           if (locatorIndexOnStack != -1) {
             columnIndents.remove(locatorIndexOnStack);
             initialIndents.remove(locatorIndexOnStack);
@@ -726,8 +726,8 @@ public class ExtendedFormattingConfigBasedStream extends FormattingConfigBasedSt
   private boolean isCommentNode(final INode node) {
     if (node instanceof ILeafNode && node.getGrammarElement() != null) {
       EObject grammarElement = node.getGrammarElement();
-      if (grammarElement instanceof TerminalRule) {
-        return hiddenTokenHelper.isComment((TerminalRule) grammarElement);
+      if (grammarElement instanceof TerminalRule terminalRule) {
+        return hiddenTokenHelper.isComment(terminalRule);
       }
     }
     return false;

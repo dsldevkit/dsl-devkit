@@ -37,10 +37,10 @@ public class CacheManager {
   private static final Logger LOGGER = LogManager.getLogger(CacheManager.class);
 
   private static final class SingletonHolder {
-    private static CacheManager instance = new CacheManager();
+    private static final CacheManager INSTANCE = new CacheManager();
 
     static CacheManager get() {
-      return instance;
+      return INSTANCE;
     }
   }
 

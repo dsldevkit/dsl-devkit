@@ -44,8 +44,8 @@ public final class ScopeUtil {
    */
   public static ScopeModel getRoot(final EObject obj) {
     final EObject root = EcoreUtil.getRootContainer(obj);
-    if (root instanceof ScopeModel) {
-      return (ScopeModel) root;
+    if (root instanceof ScopeModel scopeModel) {
+      return scopeModel;
     }
     return null;
   }

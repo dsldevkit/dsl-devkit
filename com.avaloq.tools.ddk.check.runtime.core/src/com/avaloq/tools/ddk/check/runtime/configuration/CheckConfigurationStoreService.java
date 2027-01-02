@@ -64,20 +64,20 @@ public class CheckConfigurationStoreService implements ICheckConfigurationStoreS
   public ICheckConfigurationStore getCheckConfigurationStore(final Object context) {
     setProject(context);
     ICheckConfigurationStore store = internalGetCheckConfigurationStore(context);
-    if (store instanceof CheckConfigurationStore) {
+    if (store instanceof CheckConfigurationStore checkConfigurationStore) {
       // project can be null!
-      ((CheckConfigurationStore) store).setProject(this.project);
+      checkConfigurationStore.setProject(this.project);
     }
     String language = null;
-    if (context instanceof EObject) {
-      Resource resource = ((EObject) context).eResource();
-      if (resource instanceof LazyLinkingResource) {
-        language = ((LazyLinkingResource) resource).getLanguageName();
+    if (context instanceof EObject eObject) {
+      Resource resource = eObject.eResource();
+      if (resource instanceof LazyLinkingResource lazyLinkingResource) {
+        language = lazyLinkingResource.getLanguageName();
       }
-    } else if (context instanceof Issue && !LANGUAGE_AGNOSTIC_DIAGNOSTICS.contains(((Issue) context).getCode())) {
-      language = getLanguage(((Issue) context).getUriToProblem());
-    } else if (context instanceof IMarker && !LANGUAGE_AGNOSTIC_DIAGNOSTICS.contains(getCode((IMarker) context))) {
-      language = getLanguage(getUri((IMarker) context));
+    } else if (context instanceof Issue issue && !LANGUAGE_AGNOSTIC_DIAGNOSTICS.contains(issue.getCode())) {
+      language = getLanguage(issue.getUriToProblem());
+    } else if (context instanceof IMarker marker && !LANGUAGE_AGNOSTIC_DIAGNOSTICS.contains(getCode(marker))) {
+      language = getLanguage(getUri(marker));
     }
     if (language != null) {
       return new LanguageSpecificCheckConfigurationStore(store, language);
@@ -145,20 +145,20 @@ public class CheckConfigurationStoreService implements ICheckConfigurationStoreS
    *          the context object, potentially contained by an IProject
    */
   protected void setProject(final Object context) {
-    if (context instanceof IProject) {
-      this.project = (IProject) context;
-    } else if (context instanceof IFile) {
-      this.project = ((IFile) context).getProject();
+    if (context instanceof IProject contextProject) {
+      this.project = contextProject;
+    } else if (context instanceof IFile contextFile) {
+      this.project = contextFile.getProject();
     } else {
       URI uri = null;
-      if (context instanceof EObject && ((EObject) context).eResource() != null) {
-        uri = ((EObject) context).eResource().getURI();
+      if (context instanceof EObject eObject && eObject.eResource() != null) {
+        uri = eObject.eResource().getURI();
       }
-      if (context instanceof Issue) {
-        uri = ((Issue) context).getUriToProblem();
+      if (context instanceof Issue issue) {
+        uri = issue.getUriToProblem();
       }
-      if (context instanceof IMarker) {
-        uri = getUri((IMarker) context);
+      if (context instanceof IMarker marker) {
+        uri = getUri(marker);
       }
       if (uri != null && uri.isPlatform()) {
         final IFile file = (IFile) ResourcesPlugin.getWorkspace().getRoot().findMember(uri.toPlatformString(true));

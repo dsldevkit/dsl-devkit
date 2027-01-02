@@ -41,12 +41,10 @@ public class CheckHoverProvider extends XbaseHoverProvider {
   @Override
   protected String getFirstLine(final EObject object) {
     // TODO remove and instead implement IEObjectHoverDocumentationProvider
-    if (object instanceof Check) {
-      Check check = (Check) object;
+    if (object instanceof Check check) {
       return "<b>" + check.getDefaultSeverity().getName() + " " + toHtml(labelProvider.getText(check)) + "</b>"
           + ((check.getId() == null) ? "" : " \"" + check.getLabel() + "\"");
-    } else if (object instanceof CheckCatalog) {
-      CheckCatalog catalog = (CheckCatalog) object;
+    } else if (object instanceof CheckCatalog catalog) {
       return "<b>" + toHtml(labelProvider.getText(catalog)) + "</b>" + ((catalog.getName() == null) ? "" : " \"" + catalog.getName() + "\"");
     }
     return "";
@@ -62,16 +60,14 @@ public class CheckHoverProvider extends XbaseHoverProvider {
       return null;
     }
 
-    if (object instanceof Check) {
-      Check check = (Check) object;
+    if (object instanceof Check check) {
       // a dispatcher would be nice
       StringBuffer buffer = new StringBuffer();
       buffer.append(getFirstLine(check));
       appendSection(buffer, "Description", generatorExtension.formatDescription(check.getDescription()));
       appendSection(buffer, "Message", generatorExtension.replacePlaceholder(check.getMessage()));
       return buffer.toString();
-    } else if (object instanceof CheckCatalog) {
-      CheckCatalog catalog = (CheckCatalog) object;
+    } else if (object instanceof CheckCatalog catalog) {
       StringBuffer buffer = new StringBuffer();
       buffer.append(getFirstLine(catalog));
       appendSection(buffer, "Description", generatorExtension.formatDescription(catalog.getDescription()));

@@ -104,12 +104,12 @@ public final class SwtBotControlUtils {
    */
   private static int getItemCount(final AbstractSWTBotControl<?> control) {
     int itemCount;
-    if (control instanceof SWTBotCCombo) {
-      itemCount = ((SWTBotCCombo) control).itemCount();
-    } else if (control instanceof SWTBotList) {
-      itemCount = ((SWTBotList) control).itemCount();
-    } else if (control instanceof SWTBotCombo) {
-      itemCount = ((SWTBotCombo) control).itemCount();
+    if (control instanceof SWTBotCCombo ccombo) {
+      itemCount = ccombo.itemCount();
+    } else if (control instanceof SWTBotList list) {
+      itemCount = list.itemCount();
+    } else if (control instanceof SWTBotCombo combo) {
+      itemCount = combo.itemCount();
     } else {
       throw new WrappedException("Control not supported", null);
     }

@@ -37,7 +37,7 @@ import com.google.common.collect.Iterables;
 public abstract class AbstractRecursiveScope extends AbstractScope {
 
   // CHECKSTYLE:OFF
-  private static boolean DEBUG = Boolean.getBoolean("com.avaloq.tools.ddk.xtext.scoping.AbstractRecursiveScope.debugCyclicDependency"); //$NON-NLS-1$
+  private static final boolean DEBUG = Boolean.getBoolean("com.avaloq.tools.ddk.xtext.scoping.AbstractRecursiveScope.debugCyclicDependency"); //$NON-NLS-1$
   // CHECKSTYLE:ON
 
   /**

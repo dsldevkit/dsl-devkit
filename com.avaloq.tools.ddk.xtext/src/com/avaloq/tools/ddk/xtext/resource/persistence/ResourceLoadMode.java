@@ -106,8 +106,8 @@ public interface ResourceLoadMode {
     if (fromLoadOptions != null) {
       return fromLoadOptions;
     }
-    if (resource instanceof LazyLinkingResource2) {
-      ResourceLoadMode defaultMode = ((LazyLinkingResource2) resource).getDefaultLoadMode();
+    if (resource instanceof LazyLinkingResource2 lazyLinkingResource) {
+      ResourceLoadMode defaultMode = lazyLinkingResource.getDefaultLoadMode();
       if (defaultMode != null) {
         return defaultMode;
       }

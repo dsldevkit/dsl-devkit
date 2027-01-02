@@ -47,8 +47,8 @@ public class CurrentDescriptions2 extends CurrentDescriptions implements IResour
    */
   public CurrentDescriptions2(final ResourceSet resourceSet, final ResourceDescriptionsData newData) {
     super(resourceSet, newData);
-    if (newData instanceof IResourceDescriptionsData) {
-      data = (IResourceDescriptionsData) newData;
+    if (newData instanceof IResourceDescriptionsData resourceDescriptionsData) {
+      data = resourceDescriptionsData;
     } else if (newData != null) {
       data = new DelegatingResourceDescriptionsData(newData);
     } else {
@@ -98,8 +98,8 @@ public class CurrentDescriptions2 extends CurrentDescriptions implements IResour
       super.setContext(ctx);
       final ResourceSet resourceSet = EcoreUtil2.getResourceSet(ctx);
       IResourceDescriptions adapter = (IResourceDescriptions) EcoreUtil2.getAdapter(resourceSet.eAdapters(), CurrentDescriptions.class);
-      if (adapter instanceof IResourceDescriptions2) {
-        delegate = (IResourceDescriptions2) adapter;
+      if (adapter instanceof IResourceDescriptions2 resourceDescriptions2) {
+        delegate = resourceDescriptions2;
       } else if (adapter != null) {
         delegate = new ResourceDescriptions2(adapter);
       } else {

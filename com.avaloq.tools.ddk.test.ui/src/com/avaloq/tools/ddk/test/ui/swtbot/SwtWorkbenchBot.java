@@ -361,7 +361,7 @@ public class SwtWorkbenchBot extends SWTWorkbenchBot {
     List<Label> labels = finder.findControls(new BaseMatcher<Label>() {
       @Override
       public boolean matches(final Object item) {
-        return item instanceof Label && ((Label) item).getText().equals(text);
+        return item instanceof Label label && label.getText().equals(text);
       }
 
       @Override

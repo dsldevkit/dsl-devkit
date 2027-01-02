@@ -88,8 +88,8 @@ public final class CheckModelPruner {
   private static void resolveComputedTypeReferences(final CheckCatalog catalog) {
     for (TreeIterator<EObject> contents = catalog.eAllContents(); contents.hasNext();) {
       EObject object = contents.next();
-      if (object instanceof XComputedTypeReference) {
-        ((XComputedTypeReference) object).getType();
+      if (object instanceof XComputedTypeReference computedTypeReference) {
+        computedTypeReference.getType();
       }
     }
   }
@@ -196,10 +196,10 @@ public final class CheckModelPruner {
    * @return {@code true} if the value must not be serialized
    */
   private static boolean isDangling(final Object value, final Resource resource) {
-    if (!(value instanceof EObject) || ((EObject) value).eIsProxy()) {
+    if (!(value instanceof EObject eObject) || eObject.eIsProxy()) {
       return false;
     }
-    Resource targetResource = ((EObject) value).eResource();
+    Resource targetResource = eObject.eResource();
     return targetResource == resource || targetResource == null;
   }
 

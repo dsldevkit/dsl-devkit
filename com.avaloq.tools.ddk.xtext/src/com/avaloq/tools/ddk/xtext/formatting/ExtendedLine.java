@@ -148,7 +148,7 @@ public class ExtendedLine extends ExtendedFormattingConfigBasedStream.AbstractEx
    */
   protected boolean isCommentEntry(final ExtendedLineEntry lineEntry) {
     final EObject grammarElement = lineEntry.getGrammarElement();
-    return grammarElement instanceof AbstractRule && getHiddenTokenHelper().isComment((AbstractRule) grammarElement);
+    return grammarElement instanceof AbstractRule abstractRule && getHiddenTokenHelper().isComment(abstractRule);
   }
 
   /**
@@ -160,7 +160,7 @@ public class ExtendedLine extends ExtendedFormattingConfigBasedStream.AbstractEx
    */
   private boolean isTextField(final ExtendedLineEntry lineEntry) {
     final EObject grammarElement = lineEntry.getGrammarElement();
-    return grammarElement instanceof RuleCall && "STRING".equals(((RuleCall) grammarElement).getRule().getName()); //$NON-NLS-1$
+    return grammarElement instanceof RuleCall ruleCall && "STRING".equals(ruleCall.getRule().getName()); //$NON-NLS-1$
   }
 
   /**

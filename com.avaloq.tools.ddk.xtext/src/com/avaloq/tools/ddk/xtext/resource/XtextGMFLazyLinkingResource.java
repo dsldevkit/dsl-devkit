@@ -152,10 +152,10 @@ public class XtextGMFLazyLinkingResource extends LazyLinkingResource2 implements
 
   @Override
   public void updateDiagram(final IXtextGMFResource fromResource) throws CharacterCodingException {
-    if (fromResource instanceof XtextGMFLazyLinkingResource && encoding.equals(((XtextGMFLazyLinkingResource) fromResource).encoding)) {
+    if (fromResource instanceof XtextGMFLazyLinkingResource gmfResource && encoding.equals(gmfResource.encoding)) {
       // Note that the content of the diagram buffer is never modified. So it
       // is safe to share the buffer.
-      diagramBuffer = ((XtextGMFLazyLinkingResource) fromResource).diagramBuffer;
+      diagramBuffer = gmfResource.diagramBuffer;
     } else {
       ByteBuffer buffer = Charset.forName(encoding).newEncoder().encode(CharBuffer.wrap(fromResource.getDiagramText()));
       if (buffer.hasArray()) {

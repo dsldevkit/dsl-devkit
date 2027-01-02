@@ -152,8 +152,8 @@ public class CheckMarkerHelpExtensionHelper extends AbstractCheckDocumentationEx
         String mode = e.getAttribute(MARKERTYPE_ATTRIBUTE_TAG).getValue();
         if (isCatalogContextId(nameProvider.apply(catalog), EcoreUtil.getURI(catalog), extension, contextId)) {
           for (IPluginObject o : e.getChildren()) {
-            if (o instanceof IPluginElement && ((IPluginElement) o).getAttribute(ATTRIBUTE_VALUE_TAG) != null) { // NOPMD
-              IPluginAttribute attribute = ((IPluginElement) o).getAttribute(ATTRIBUTE_VALUE_TAG);
+            if (o instanceof IPluginElement pluginElement && pluginElement.getAttribute(ATTRIBUTE_VALUE_TAG) != null) { // NOPMD
+              IPluginAttribute attribute = pluginElement.getAttribute(ATTRIBUTE_VALUE_TAG);
               contextToValue.put(contextId, Tuples.create(mode, attribute.getValue()));
             }
           }

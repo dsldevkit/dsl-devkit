@@ -36,8 +36,8 @@ public class ResourceServiceProviderLocator {
    */
   public IResourceServiceProvider getResourceServiceProviderByExtension(final String extension) {
     Object object = IResourceServiceProvider.Registry.INSTANCE.getExtensionToFactoryMap().get(extension);
-    if (object instanceof IResourceServiceProvider) {
-      return (IResourceServiceProvider) object;
+    if (object instanceof IResourceServiceProvider resourceServiceProvider) {
+      return resourceServiceProvider;
     } else {
       URI fake = URI.createURI("fake:/foo." + extension); //$NON-NLS-1$
       return IResourceServiceProvider.Registry.INSTANCE.getResourceServiceProvider(fake, ContentHandler.UNSPECIFIED_CONTENT_TYPE);

@@ -100,8 +100,8 @@ public class SwtBotRadio extends SWTBotRadio {
         }
         Widget[] siblings = SWTUtils.siblings(widget);
         for (Widget widget : siblings) {
-          if ((widget instanceof Button) && hasStyle(widget, SWT.RADIO) && ((Button) widget).getSelection()) {
-            return (Button) widget;
+          if ((widget instanceof Button radioButton) && hasStyle(widget, SWT.RADIO) && radioButton.getSelection()) {
+            return radioButton;
           }
         }
         return null;

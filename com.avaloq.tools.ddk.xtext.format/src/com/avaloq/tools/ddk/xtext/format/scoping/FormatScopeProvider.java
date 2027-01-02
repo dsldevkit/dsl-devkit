@@ -311,12 +311,12 @@ public class FormatScopeProvider extends AbstractFormatScopeProvider {
   }
 
   public IScope scope(final EObject context, final EReference reference) {
-    if (context instanceof GrammarRule) {
-      return _scope((GrammarRule) context, reference);
-    } else if (context instanceof GrammarElementReference) {
-      return _scope((GrammarElementReference) context, reference);
-    } else if (context instanceof GroupBlock) {
-      return _scope((GroupBlock) context, reference);
+    if (context instanceof GrammarRule grammarRule) {
+      return _scope(grammarRule, reference);
+    } else if (context instanceof GrammarElementReference grammarElementReference) {
+      return _scope(grammarElementReference, reference);
+    } else if (context instanceof GroupBlock groupBlock) {
+      return _scope(groupBlock, reference);
     } else if (context != null) {
       return _scope(context, reference);
     } else {

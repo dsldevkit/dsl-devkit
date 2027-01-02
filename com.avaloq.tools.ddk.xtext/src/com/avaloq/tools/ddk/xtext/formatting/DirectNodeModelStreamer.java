@@ -29,24 +29,24 @@ public class DirectNodeModelStreamer extends NodeModelStreamer {
   @Override
   protected void writeSemantic(final ITokenStream out, final ICompositeNode node) throws IOException {
     final String text = tokenUtil.serializeNode(node);
-    if (out instanceof ExtendedFormattingConfigBasedStream) {
-      ((ExtendedFormattingConfigBasedStream) out).setNode(node);
+    if (out instanceof ExtendedFormattingConfigBasedStream extendedStream) {
+      extendedStream.setNode(node);
     }
     out.writeSemantic(node.getGrammarElement(), text);
   }
 
   @Override
   protected void writeHidden(final ITokenStream out, final ILeafNode node) throws IOException {
-    if (out instanceof ExtendedFormattingConfigBasedStream) {
-      ((ExtendedFormattingConfigBasedStream) out).setNode(node);
+    if (out instanceof ExtendedFormattingConfigBasedStream extendedStream) {
+      extendedStream.setNode(node);
     }
     out.writeHidden(node.getGrammarElement(), node.getText());
   }
 
   @Override
   protected void writeSemantic(final ITokenStream out, final ILeafNode node) throws IOException {
-    if (out instanceof ExtendedFormattingConfigBasedStream) {
-      ((ExtendedFormattingConfigBasedStream) out).setNode(node);
+    if (out instanceof ExtendedFormattingConfigBasedStream extendedStream) {
+      extendedStream.setNode(node);
     }
     out.writeSemantic(node.getGrammarElement(), node.getText());
   }

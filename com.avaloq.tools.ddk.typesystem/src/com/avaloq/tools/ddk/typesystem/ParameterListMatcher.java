@@ -263,8 +263,7 @@ public class ParameterListMatcher {
     protected void addConsumedFormal(final IFormalParameter formal) {
       if (formal != null) {
         getConsumedFormals().add(formal);
-        if (formal instanceof INamedFormalParameter) {
-          INamedFormalParameter namedFormal = (INamedFormalParameter) formal;
+        if (formal instanceof INamedFormalParameter namedFormal) {
           String name = namedFormal.getName();
           if (!Strings.isEmpty(name)) {
             if (getConsumedNamedFormals().containsKey(name) && !formal.isMulti()) {
@@ -497,8 +496,8 @@ public class ParameterListMatcher {
     Map<String, IFormalParameter> resultMap = new HashMap<String, IFormalParameter>();
     while (remainingFormals.hasNext()) {
       IFormalParameter formal = remainingFormals.next();
-      if (formal instanceof INamedFormalParameter) {
-        String formalName = ((INamedFormalParameter) formal).getName();
+      if (formal instanceof INamedFormalParameter namedFormal) {
+        String formalName = namedFormal.getName();
         boolean validName = formalName != null && formalName.length() != 0;
         if (validName && !caseSensitiveNames) {
           formalName = formalName.toLowerCase(Locale.getDefault());
@@ -623,11 +622,11 @@ public class ParameterListMatcher {
    *         {@link IParameterMatchChecker.INVALID_ACTUAL}, never {@code null}
    */
   private ParameterMatch matchNamedActual(final IActualParameter actual, final Map<String, IFormalParameter> formalsToMatchByName, final Set<String> usedActualNames, final ParameterListMatchResult listMatchResult, final boolean caseSensitiveNames, final Set<EObject> containers) {
-    if (!(actual instanceof INamedActualParameter)) {
+    if (!(actual instanceof INamedActualParameter namedActual)) {
       return matchPositionalAfterNamed(actual, containers);
     }
     containers.add(actual.eContainer());
-    String actualName = ((INamedActualParameter) actual).getName();
+    String actualName = namedActual.getName();
     if (actualName == null || actualName.length() == 0) {
       return new ParameterMatch(actual, null, IParameterMatchChecker.INVALID_ACTUAL);
     }

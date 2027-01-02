@@ -51,8 +51,8 @@ public abstract class AbstractFastLinkingService extends DefaultLinkingService {
         for (int i = 0; i < resources.size(); i++) {
           Resource resource = resources.get(i);
           EObject rootElement = null;
-          if (resource instanceof XtextResource) {
-            IParseResult parseResult = ((XtextResource) resource).getParseResult();
+          if (resource instanceof XtextResource xtextResource) {
+            IParseResult parseResult = xtextResource.getParseResult();
             if (parseResult != null) {
               rootElement = parseResult.getRootASTElement();
             }
@@ -71,8 +71,7 @@ public abstract class AbstractFastLinkingService extends DefaultLinkingService {
         }
         URI classpathURI = URI.createURI(ClasspathUriUtil.CLASSPATH_SCHEME + ":/" + grammarName.replace('.', '/') + ".xtext"); //$NON-NLS-1$ //$NON-NLS-2$
         URI normalizedURI;
-        if (resourceSet instanceof XtextResourceSet) {
-          XtextResourceSet set = (XtextResourceSet) resourceSet;
+        if (resourceSet instanceof XtextResourceSet set) {
           normalizedURI = set.getClasspathUriResolver().resolve(set.getClasspathURIContext(), classpathURI);
         } else {
           normalizedURI = resourceSet.getURIConverter().normalize(classpathURI);

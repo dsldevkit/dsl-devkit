@@ -85,12 +85,8 @@ public class ParallelResourceLoaderTest {
   private static final Map<LoadOperation, ExecutorService> EXECUTORS = Maps.newConcurrentMap();
 
   @AfterEach
-  public void forgetExecutors() {
+  public void forgetExecutorsAndClearPhaseTwoProperty() {
     EXECUTORS.clear();
-  }
-
-  @AfterEach
-  public void clearPhaseTwoProperty() {
     System.clearProperty(ResourceOnlyCacheAdapter.PHASE_TWO_PROPERTY);
   }
 

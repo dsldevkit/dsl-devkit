@@ -141,7 +141,7 @@ public class ProxyCompositeNode implements ICompositeNode, BidiTreeIterable<INod
   private CompositeNode delegate() {
     if (delegate == null) {
       Resource resource = semanticElement.eResource();
-      if (!(resource instanceof StorageAwareResource)) {
+      if (!(resource instanceof StorageAwareResource storageAwareResource)) {
         throw new IllegalStateException("Unexpected resource type '" + resource.getClass() + "' for resource " + resource.getURI()); //$NON-NLS-1$ //$NON-NLS-2$
       }
       synchronized (resource) {
@@ -149,7 +149,6 @@ public class ProxyCompositeNode implements ICompositeNode, BidiTreeIterable<INod
         if (delegate != null) {
           return delegate;
         }
-        StorageAwareResource storageAwareResource = (StorageAwareResource) resource;
         IResourceStorageFacade storageFacade = storageAwareResource.getResourceStorageFacade();
         DirectLinkingResourceStorageLoadable loadable = (DirectLinkingResourceStorageLoadable) storageFacade.getOrCreateResourceStorageLoadable(storageAwareResource);
         try {
@@ -158,11 +157,11 @@ public class ProxyCompositeNode implements ICompositeNode, BidiTreeIterable<INod
           throw new WrappedException(e);
         }
         ICompositeNode compositeNode = NodeModelUtils.getNode(semanticElement);
-        if (!(compositeNode instanceof CompositeNode)) {
+        if (!(compositeNode instanceof CompositeNode loadedCompositeNode)) {
           URI uri = EcoreUtil.getURI(semanticElement);
           throw new IllegalStateException("No composite node found for " + uri.toString() + " (" + toString(semanticElement) + "). Found " + compositeNode); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
         }
-        delegate = (CompositeNode) compositeNode;
+        delegate = loadedCompositeNode;
       }
     }
     return delegate;
@@ -379,7 +378,7 @@ public class ProxyCompositeNode implements ICompositeNode, BidiTreeIterable<INod
 
   @Override
   public boolean isAdapterForType(final Object type) {
-    return type == ProxyCompositeNode.class || type instanceof Class<?> && INode.class.isAssignableFrom((Class<?>) type);
+    return type == ProxyCompositeNode.class || type instanceof Class<?> clazz && INode.class.isAssignableFrom(clazz);
   }
 
   @Override
@@ -394,8 +393,8 @@ public class ProxyCompositeNode implements ICompositeNode, BidiTreeIterable<INod
 
   @Override
   public void setTarget(final Notifier newTarget) {
-    if (newTarget instanceof EObject) {
-      semanticElement = (EObject) newTarget;
+    if (newTarget instanceof EObject eObject) {
+      semanticElement = eObject;
     }
   }
 

@@ -183,8 +183,7 @@ public class StandaloneBuilderIntegrationFragment2 extends AbstractXtextGenerato
         standaloneBuildSetupGeneratedClass.getSimpleName(), standaloneBuildSetupGeneratedClass.getSimpleName()));
     sb.append("  protected void registerEPackages() {\n");
     for (AbstractMetamodelDeclaration decl : grammar.getMetamodelDeclarations()) {
-      if (decl instanceof GeneratedMetamodel) {
-        GeneratedMetamodel mmd = (GeneratedMetamodel) decl;
+      if (decl instanceof GeneratedMetamodel mmd) {
         String ns = GrammarUtil.getNamespace(grammar);
         String name = mmd.getName();
         String nameUpper = StringExtensions.toFirstUpper(name);

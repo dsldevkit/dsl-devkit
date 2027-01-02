@@ -38,7 +38,7 @@ import com.avaloq.tools.ddk.xtext.test.AbstractTestUtil;
 public class ShortFragmentProviderTest {
 
   private static final String FRAGMENT_MUST_BE_EQUAL = "Fragment must be equal";
-  private static AbstractTestUtil testUtil = new AbstractTestUtil() {
+  private static final AbstractTestUtil TEST_UTIL = new AbstractTestUtil() {
   };
 
   private static final class TestFallbackFragmentProvider implements IFragmentProvider.Fallback {
@@ -138,6 +138,6 @@ public class ShortFragmentProviderTest {
   }
 
   protected AbstractTestUtil getTestUtil() {
-    return testUtil;
+    return TEST_UTIL;
   }
 }

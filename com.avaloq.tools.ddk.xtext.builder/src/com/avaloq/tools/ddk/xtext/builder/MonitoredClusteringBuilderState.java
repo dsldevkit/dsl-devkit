@@ -316,14 +316,14 @@ public class MonitoredClusteringBuilderState extends ClusteringBuilderState
   protected void setResourceDescriptionsData(final ResourceDescriptionsData newData, final IProgressMonitor monitor) {
     checkForCancellation(monitor);
     rawData = newData;
-    if (newData instanceof IResourceDescriptions2) {
-      myData = (IResourceDescriptions2) newData;
+    if (newData instanceof IResourceDescriptions2 resourceDescriptions2) {
+      myData = resourceDescriptions2;
     } else {
       myData = new ResourceDescriptions2(newData);
     }
     super.setResourceDescriptionsData(newData);
-    if (isLoaded && newData instanceof AbstractResourceDescriptionsData) {
-      ((AbstractResourceDescriptionsData) newData).commitChanges();
+    if (isLoaded && newData instanceof AbstractResourceDescriptionsData abstractResourceDescriptionsData) {
+      abstractResourceDescriptionsData.commitChanges();
     }
     isLoaded = true;
   }
@@ -331,8 +331,8 @@ public class MonitoredClusteringBuilderState extends ClusteringBuilderState
   @Override
   protected ResourceDescriptionsData getCopiedResourceDescriptionsData() {
     ResourceDescriptionsData copy = super.getCopiedResourceDescriptionsData();
-    if (copy instanceof AbstractResourceDescriptionsData) {
-      ((AbstractResourceDescriptionsData) copy).beginChanges();
+    if (copy instanceof AbstractResourceDescriptionsData abstractResourceDescriptionsData) {
+      abstractResourceDescriptionsData.beginChanges();
     }
     return copy;
   }
@@ -378,8 +378,8 @@ public class MonitoredClusteringBuilderState extends ClusteringBuilderState
       if (!operationCanceledManager.isOperationCanceledException(t)) {
         LOGGER.error("Failed to update index. Executing rollback.", t); //$NON-NLS-1$
       }
-      if (newData instanceof AbstractResourceDescriptionsData) {
-        ((AbstractResourceDescriptionsData) newData).rollbackChanges();
+      if (newData instanceof AbstractResourceDescriptionsData abstractResourceDescriptionsData) {
+        abstractResourceDescriptionsData.rollbackChanges();
       }
       throw t;
     }
@@ -431,8 +431,8 @@ public class MonitoredClusteringBuilderState extends ClusteringBuilderState
       return event.getDeltas();
     } catch (Throwable t) {
       // CHECKSTYLE:CHECK-ON IllegalCatch
-      if (newData instanceof AbstractResourceDescriptionsData) {
-        ((AbstractResourceDescriptionsData) newData).rollbackChanges();
+      if (newData instanceof AbstractResourceDescriptionsData abstractResourceDescriptionsData) {
+        abstractResourceDescriptionsData.rollbackChanges();
       }
       throw t;
     }
@@ -600,15 +600,14 @@ public class MonitoredClusteringBuilderState extends ClusteringBuilderState
           } catch (final Exception ex) {
             // CHECKSTYLE:CHECK-ON IllegalCatch
             pollForCancellation(monitor);
-            if (ex instanceof LoadOperationException) {
-              LoadOperationException loadException = (LoadOperationException) ex;
+            if (ex instanceof LoadOperationException loadException) {
               if (loadException.getCause() instanceof TimeoutException) {
                 // Load request timed out, URI of the resource is not available
                 String message = loadException.getCause().getMessage();
                 LOGGER.warn(message);
               } else {
                 // Exception when loading resource, URI should be available
-                changedURI = ((LoadOperationException) ex).getUri();
+                changedURI = loadException.getUri();
                 LOGGER.error(NLS.bind(Messages.MonitoredClusteringBuilderState_CANNOT_LOAD_RESOURCE, changedURI), ex);
               }
             } else {
@@ -709,7 +708,7 @@ public class MonitoredClusteringBuilderState extends ClusteringBuilderState
     if (r == null) {
       resourceSet.getResources().add(resource);
       return resource;
-    } else if (r instanceof StorageAwareResource && ((StorageAwareResource) r).isLoadedFromStorage()) {
+    } else if (r instanceof StorageAwareResource storageAwareResource && storageAwareResource.isLoadedFromStorage()) {
       // make sure to not process any binary resources in builder as it could have incorrect linking
       r.unload();
       resourceSet.getResources().set(resourceSet.getResources().indexOf(r), resource);
@@ -729,7 +728,7 @@ public class MonitoredClusteringBuilderState extends ClusteringBuilderState
    */
   @SuppressFBWarnings("AT_STALE_THREAD_WRITE_OF_PRIMITIVE")
   protected void storeBinaryResource(final Resource resource, final BuildData buildData) {
-    if (isBinaryModelStorageAvailable && resource instanceof StorageAwareResource && ((StorageAwareResource) resource).getResourceStorageFacade() != null
+    if (isBinaryModelStorageAvailable && resource instanceof StorageAwareResource storageAwareResource && storageAwareResource.getResourceStorageFacade() != null
         && fileSystemAccess instanceof IFileSystemAccessExtension3) {
 
       try {
@@ -795,8 +794,8 @@ public class MonitoredClusteringBuilderState extends ClusteringBuilderState
     }
     for (URI uri : toBeDeleted) {
       IResourceStorageFacade resourceStorageFacade = resourceServiceProviderRegistry.getResourceServiceProvider(uri).get(IResourceStorageFacade.class);
-      if (resourceStorageFacade instanceof DirectLinkingResourceStorageFacade) {
-        ((DirectLinkingResourceStorageFacade) resourceStorageFacade).deleteStorage(uri, fileSystemAccess);
+      if (resourceStorageFacade instanceof DirectLinkingResourceStorageFacade directLinkingResourceStorageFacade) {
+        directLinkingResourceStorageFacade.deleteStorage(uri, fileSystemAccess);
       }
     }
   }
@@ -1119,8 +1118,8 @@ public class MonitoredClusteringBuilderState extends ClusteringBuilderState
             LOGGER.warn(ex.getCause().getMessage());
             throw new OperationCanceledException(); // NOPMD PreserveStackTrace - the timeout is logged above
           }
-          if (uri == null && ex instanceof LoadOperationException) {
-            uri = ((LoadOperationException) ex).getUri();
+          if (uri == null && ex instanceof LoadOperationException loadException) {
+            uri = loadException.getUri();
           }
           LOGGER.error(NLS.bind(Messages.MonitoredClusteringBuilderState_CANNOT_LOAD_RESOURCE, uri != null ? uri : "unknown uri"), ex); //$NON-NLS-1$
           if (resource != null) {
@@ -1235,11 +1234,11 @@ public class MonitoredClusteringBuilderState extends ClusteringBuilderState
    *          resource descriptions data
    */
   protected void flushChanges(final ResourceDescriptionsData newData) {
-    if (newData instanceof IResourceDescriptionsData) {
+    if (newData instanceof IResourceDescriptionsData resourceDescriptionsData) {
       long time = System.currentTimeMillis();
       try {
         traceSet.started(BuildFlushEvent.class);
-        ((IResourceDescriptionsData) newData).flushChanges();
+        resourceDescriptionsData.flushChanges();
       } finally {
         traceSet.ended(BuildFlushEvent.class);
       }
@@ -1304,9 +1303,8 @@ public class MonitoredClusteringBuilderState extends ClusteringBuilderState
         deltas = allDeltas;
       }
       try {
-        if (manager instanceof AbstractCachingResourceDescriptionManager) {
+        if (manager instanceof AbstractCachingResourceDescriptionManager bulkManager) {
           checkForCancellation(monitor);
-          AbstractCachingResourceDescriptionManager bulkManager = (AbstractCachingResourceDescriptionManager) manager;
           Set<URI> candidates = Sets.newHashSet(candidatesByManager.get(bulkManager));
           candidates.retainAll(allRemainingURIs);
           Collection<URI> affected = bulkManager.getAffectedResources(deltas, candidates, cachingIndex);
@@ -1456,11 +1454,11 @@ public class MonitoredClusteringBuilderState extends ClusteringBuilderState
         final IResourceDescription.Manager manager = getResourceDescriptionManager(uri);
         if (manager != null) {
           Delta delta = manager.createDelta(oldDescription, null);
-          if (delta instanceof AbstractResourceDescriptionDelta) {
+          if (delta instanceof AbstractResourceDescriptionDelta resourceDescriptionDelta) {
             // For languages that support extended delta, pass generated object info to builder participants using delta
             // All languages that manage life cycle of generated objects must support extended delta
             final DerivedObjectAssociations generatedObjectsInfo = getSavedDerivedObjectAssociations(savedGeneratedObjectsInfo, delta.getUri());
-            ((AbstractResourceDescriptionDelta) delta).addExtensionData(DerivedObjectAssociations.class, generatedObjectsInfo);
+            resourceDescriptionDelta.addExtensionData(DerivedObjectAssociations.class, generatedObjectsInfo);
           }
           deltas.add(delta);
         }
@@ -1497,8 +1495,8 @@ public class MonitoredClusteringBuilderState extends ClusteringBuilderState
   public Iterable<IResourceDescription> getLocalResourceDescriptions() {
     ensureLoaded();
     ResourceDescriptionsData indexData = getResourceDescriptionsData();
-    if (indexData instanceof ILayeredResourceDescriptions) {
-      return ((ILayeredResourceDescriptions) indexData).getLocalResourceDescriptions();
+    if (indexData instanceof ILayeredResourceDescriptions layeredResourceDescriptions) {
+      return layeredResourceDescriptions.getLocalResourceDescriptions();
     } else {
       return indexData.getAllResourceDescriptions();
     }
@@ -1525,8 +1523,8 @@ public class MonitoredClusteringBuilderState extends ClusteringBuilderState
       // TODO: this is pretty convoluted. We should try to disentangle this OO spaghetti code. Is it good enough to simply not notify listeners in
       // AbstractXtextTargetPlatformManager if it was the initial load?
       ResourceDescriptionsData data = (ResourceDescriptionsData) newPlatform.getIResourceDescriptionsData();
-      if (data instanceof AbstractResourceDescriptionsData) {
-        ((AbstractResourceDescriptionsData) data).beginChanges();
+      if (data instanceof AbstractResourceDescriptionsData abstractResourceDescriptionsData) {
+        abstractResourceDescriptionsData.beginChanges();
       }
       setDerivedObjectAssociationsStore(newPlatform.getAssociationsStore());
       setResourceDescriptionsData(data);
@@ -1559,7 +1557,7 @@ public class MonitoredClusteringBuilderState extends ClusteringBuilderState
       if (buildData.getSourceLevelURICache().getOrComputeIsSource(uri, resourceServiceProviderRegistry)) {
         // unload resources loaded from storage previously
         Resource resource = resourceSet.getResource(uri, false);
-        if (resource instanceof StorageAwareResource && ((StorageAwareResource) resource).isLoadedFromStorage()) {
+        if (resource instanceof StorageAwareResource storageAwareResource && storageAwareResource.isLoadedFromStorage()) {
           resource.unload();
         }
       }

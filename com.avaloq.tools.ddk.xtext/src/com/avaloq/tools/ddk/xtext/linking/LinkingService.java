@@ -87,8 +87,8 @@ public class LinkingService extends DefaultLinkingService {
   public void importObject(final EObject context, final EObject target, final EClass type) {
     Resource eResource = target.eResource();
     QualifiedName targetName = null;
-    if (eResource instanceof LazyLinkingResource2) {
-      IQualifiedNameProvider nameProvider = ((LazyLinkingResource2) eResource).getService(IQualifiedNameProvider.class);
+    if (eResource instanceof LazyLinkingResource2 lazyLinkingResource) {
+      IQualifiedNameProvider nameProvider = lazyLinkingResource.getService(IQualifiedNameProvider.class);
       if (nameProvider != null) {
         targetName = nameProvider.getFullyQualifiedName(target);
       }
@@ -116,8 +116,8 @@ public class LinkingService extends DefaultLinkingService {
    */
   public void importObject(final EObject context, final IEObjectDescription desc, final EClass type) {
     QualifiedName targetName;
-    if (desc instanceof AliasingEObjectDescription) {
-      targetName = ((AliasingEObjectDescription) desc).getOriginalName();
+    if (desc instanceof AliasingEObjectDescription aliasingDescription) {
+      targetName = aliasingDescription.getOriginalName();
     } else {
       targetName = desc.getName();
     }
@@ -255,8 +255,8 @@ public class LinkingService extends DefaultLinkingService {
   protected IEObjectDescription getSingleElement(final EObject context, final EReference reference, final QualifiedName qualifiedLinkName) {
     IEObjectDescription desc;
     IScope scope = getScope(context, reference);
-    if (scope instanceof WrappingTypedScope) {
-      desc = ((WrappingTypedScope) scope).getSingleElement(qualifiedLinkName, reference);
+    if (scope instanceof WrappingTypedScope wrappingTypedScope) {
+      desc = wrappingTypedScope.getSingleElement(qualifiedLinkName, reference);
     } else {
       desc = scope.getSingleElement(qualifiedLinkName);
     }
@@ -266,8 +266,8 @@ public class LinkingService extends DefaultLinkingService {
   @Override
   protected ImportedNamesTypesAdapter getImportedNamesAdapter(final EObject context) {
     ImportedNamesAdapter adapter = ImportedNamesAdapter.find(context.eResource());
-    if (adapter instanceof ImportedNamesTypesAdapter) {
-      return (ImportedNamesTypesAdapter) adapter;
+    if (adapter instanceof ImportedNamesTypesAdapter typesAdapter) {
+      return typesAdapter;
     }
     ImportedNamesTypesAdapter importedNamesTypeAdapter = importedNamesAdapterProvider.get();
     context.eResource().eAdapters().add(importedNamesTypeAdapter);

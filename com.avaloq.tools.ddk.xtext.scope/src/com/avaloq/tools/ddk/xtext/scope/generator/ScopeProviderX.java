@@ -351,16 +351,16 @@ public class ScopeProviderX {
   }
 
   public boolean isEqual(final EObject a, final EObject b) {
-    if (a instanceof EReference && b instanceof EReference) {
-      return _isEqual((EReference) a, (EReference) b);
-    } else if (a instanceof EClass && b instanceof EClass) {
-      return _isEqual((EClass) a, (EClass) b);
-    } else if (a instanceof Injection && b instanceof Injection) {
-      return _isEqual((Injection) a, (Injection) b);
-    } else if (a instanceof ScopeDefinition && b instanceof ScopeDefinition) {
-      return _isEqual((ScopeDefinition) a, (ScopeDefinition) b);
-    } else if (a instanceof ScopeRule && b instanceof ScopeRule) {
-      return _isEqual((ScopeRule) a, (ScopeRule) b);
+    if (a instanceof EReference aReference && b instanceof EReference bReference) {
+      return _isEqual(aReference, bReference);
+    } else if (a instanceof EClass aClass && b instanceof EClass bClass) {
+      return _isEqual(aClass, bClass);
+    } else if (a instanceof Injection aInjection && b instanceof Injection bInjection) {
+      return _isEqual(aInjection, bInjection);
+    } else if (a instanceof ScopeDefinition aDefinition && b instanceof ScopeDefinition bDefinition) {
+      return _isEqual(aDefinition, bDefinition);
+    } else if (a instanceof ScopeRule aRule && b instanceof ScopeRule bRule) {
+      return _isEqual(aRule, bRule);
     } else if (a != null && b == null) {
       return _isEqual(a, (Void) null);
     } else if (a == null && b != null) {

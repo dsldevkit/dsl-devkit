@@ -302,8 +302,7 @@ public final class ParserSemanticPredicatesUtil {
    * @return {@code true} if the rule leads to a keyword rule
    */
   private static boolean isStartingWithPredicatedRule(final AbstractElement element) {
-    if (element instanceof CrossReference) {
-      CrossReference reference = (CrossReference) element;
+    if (element instanceof CrossReference reference) {
       return findPredicatedRule(reference.getTerminal()) != null;
     }
     return findPredicatedRule(element) != null;
@@ -317,8 +316,7 @@ public final class ParserSemanticPredicatesUtil {
    * @return Keyword rule or {@code null} if the given element does not lead to a keyword rule
    */
   private static AbstractRule findPredicatedRule(final AbstractElement element) {
-    if (element instanceof RuleCall) {
-      RuleCall ruleCall = (RuleCall) element;
+    if (element instanceof RuleCall ruleCall) {
       AbstractRule rule = ruleCall.getRule();
       if (isKeywordRulePredicate(rule) || isSemanticPredicate(rule)) {
         return rule;
@@ -328,19 +326,17 @@ public final class ParserSemanticPredicatesUtil {
     if (GrammarUtil.isOptionalCardinality(element)) {
       return null;
     }
-    if (element instanceof CrossReference) {
-      CrossReference reference = (CrossReference) element;
+    if (element instanceof CrossReference reference) {
       return findPredicatedRule(reference.getTerminal());
     }
-    if (element instanceof Group) {
-      Group group = (Group) element;
+    if (element instanceof Group group) {
       AbstractElement firstNonActionElement = getFirstNonActionElement(group);
       if (firstNonActionElement != null) {
         return findPredicatedRule(firstNonActionElement);
       }
     }
-    if (element instanceof Assignment) {
-      return findPredicatedRule(((Assignment) element).getTerminal());
+    if (element instanceof Assignment assignment) {
+      return findPredicatedRule(assignment.getTerminal());
     }
     return null;
   }
@@ -376,17 +372,15 @@ public final class ParserSemanticPredicatesUtil {
       return true;
     }
     EObject container = element.eContainer();
-    if (container instanceof Assignment) {
-      return isAlternativeAvailable((Assignment) container);
-    } else if (container instanceof CrossReference) {
-      return isAlternativeAvailable((CrossReference) container);
-    } else if (container instanceof Group) {
-      Group group = (Group) container;
+    if (container instanceof Assignment assignment) {
+      return isAlternativeAvailable(assignment);
+    } else if (container instanceof CrossReference reference) {
+      return isAlternativeAvailable(reference);
+    } else if (container instanceof Group group) {
       if (isFirstNonActionElement(group, element)) {
         return isAlternativeAvailable(group);
       }
-    } else if (container instanceof Alternatives) {
-      Alternatives alternatives = (Alternatives) container;
+    } else if (container instanceof Alternatives alternatives) {
       for (AbstractElement alternative : alternatives.getElements()) {
         if (alternative.equals(element)) {
           continue;

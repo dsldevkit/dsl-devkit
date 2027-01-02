@@ -107,8 +107,8 @@ final class TestPlan {
   private List<TestEntityAction> getTestEntityActions(final CompoundStep compoundStep) {
     List<TestEntityAction> allTestEntityActions = new ArrayList<TestEntityAction>();
     for (final AbstractStep step : compoundStep.getSteps()) {
-      if (step instanceof ITestEntityActionProvider) {
-        allTestEntityActions.addAll(((ITestEntityActionProvider) step).getTestEntityActions());
+      if (step instanceof ITestEntityActionProvider actionProvider) {
+        allTestEntityActions.addAll(actionProvider.getTestEntityActions());
       }
     }
     return allTestEntityActions;
@@ -181,7 +181,7 @@ final class TestPlan {
   private static Set<AbstractStep> getStepsWithPreExistingEntities(final TestPlan testPlan, final CompoundStep compoundStep) {
     Set<AbstractStep> preExistingTestEntities = new HashSet<AbstractStep>();
     for (final AbstractStep step : compoundStep.getSteps()) {
-      if (step instanceof ITestEntityActionProvider && testPlan.hasAllTestEntities((ITestEntityActionProvider) step)) {
+      if (step instanceof ITestEntityActionProvider actionProvider && testPlan.hasAllTestEntities(actionProvider)) {
         preExistingTestEntities.add(step);
       }
     }
@@ -328,11 +328,11 @@ final class TestPlan {
    */
   private boolean isStepToUndo(final AbstractStep step) {
     // Undo all steps that don't influence ITestEntities and have been executed
-    if (!(step instanceof ITestEntityActionProvider)) {
+    if (!(step instanceof ITestEntityActionProvider actionProvider)) {
       return true;
     }
 
-    for (final TestEntityAction testEntityAction : ((ITestEntityActionProvider) step).getTestEntityActions()) {
+    for (final TestEntityAction testEntityAction : actionProvider.getTestEntityActions()) {
       if (!hasTestEntity(testEntityAction)) { // Undo the step, if one TestEntity does not match.
         return true;
       }
@@ -381,9 +381,9 @@ final class TestPlan {
    * @return whether the given {@link AbstractStep} should be executed
    */
   private static boolean isStepToExecute(final AbstractStep setupStep, final TestPlan previousTestPlan) {
-    if (setupStep instanceof ITestEntityActionProvider) {
+    if (setupStep instanceof ITestEntityActionProvider actionProvider) {
       // all ITestEntites must match in order not to execute the test step
-      for (final TestEntityAction action : ((ITestEntityActionProvider) setupStep).getTestEntityActions()) {
+      for (final TestEntityAction action : actionProvider.getTestEntityActions()) {
         if (!previousTestPlan.hasTestEntity(action)) {
           return true;
         }

@@ -38,13 +38,13 @@ public class CheckCfgScopeProvider extends XImportSectionNamespaceScopeProvider 
   private final IQualifiedNameProvider checkQualifiedNameProvider = new IQualifiedNameProvider.AbstractImpl() {
     @Override
     public QualifiedName getFullyQualifiedName(final EObject obj) {
-      if (obj instanceof Check) {
-        String name = ((Check) obj).getName();
+      if (obj instanceof Check check) {
+        String name = check.getName();
         if (name != null) {
           return QualifiedName.create(name);
         }
-      } else if (obj instanceof FormalParameter) {
-        return QualifiedName.create(((FormalParameter) obj).getName());
+      } else if (obj instanceof FormalParameter parameter) {
+        return QualifiedName.create(parameter.getName());
       }
       return null;
     }

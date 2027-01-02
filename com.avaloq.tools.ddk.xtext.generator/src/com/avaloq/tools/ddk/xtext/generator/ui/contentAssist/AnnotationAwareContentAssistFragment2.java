@@ -313,12 +313,12 @@ public class AnnotationAwareContentAssistFragment2 extends ContentAssistFragment
   // dispatch methods for assignmentTerminal
 
   private StringConcatenationClient assignmentTerminal(final AbstractElement element, final StringConcatenationClient accessor) {
-    if (element instanceof Alternatives) {
-      return _assignmentTerminal((Alternatives) element, accessor);
-    } else if (element instanceof CrossReference) {
-      return _assignmentTerminal((CrossReference) element, accessor);
-    } else if (element instanceof RuleCall) {
-      return _assignmentTerminal((RuleCall) element, accessor);
+    if (element instanceof Alternatives alternatives) {
+      return _assignmentTerminal(alternatives, accessor);
+    } else if (element instanceof CrossReference crossReference) {
+      return _assignmentTerminal(crossReference, accessor);
+    } else if (element instanceof RuleCall ruleCall) {
+      return _assignmentTerminal(ruleCall, accessor);
     } else {
       return _assignmentTerminal(element, accessor);
     }

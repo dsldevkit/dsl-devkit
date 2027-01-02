@@ -179,8 +179,8 @@ public class ExportJvmModelInferrerTest extends AbstractXtextTest {
    */
   private JvmGenericType findInferredManager(final Resource resource) {
     for (final EObject content : resource.getContents()) {
-      if (content instanceof JvmGenericType && ((JvmGenericType) content).getSimpleName().endsWith(MANAGER_SUFFIX)) {
-        return (JvmGenericType) content;
+      if (content instanceof JvmGenericType genericType && genericType.getSimpleName().endsWith(MANAGER_SUFFIX)) {
+        return genericType;
       }
     }
     return null;

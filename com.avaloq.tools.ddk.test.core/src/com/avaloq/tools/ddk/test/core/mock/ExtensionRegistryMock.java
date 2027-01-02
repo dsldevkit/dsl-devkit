@@ -41,8 +41,8 @@ public final class ExtensionRegistryMock {
 
   private static IExtensionRegistry registry;
   private static IExtensionRegistry registrySpy;
-  private static Multimap<String, IConfigurationElement> configurationElements = LinkedHashMultimap.create();
-  private static Map<String, Answer<IConfigurationElement[]>> configurationAnswers = Maps.newHashMap();
+  private static final Multimap<String, IConfigurationElement> CONFIGURATION_ELEMENTS = LinkedHashMultimap.create();
+  private static final Map<String, Answer<IConfigurationElement[]>> CONFIGURATION_ANSWERS = Maps.newHashMap();
 
   private ExtensionRegistryMock() {
   }
@@ -108,18 +108,18 @@ public final class ExtensionRegistryMock {
     if (registrySpy == null) {
       mockRegistry();
     }
-    Answer<IConfigurationElement[]> answer = configurationAnswers.get(extensionPointId);
+    Answer<IConfigurationElement[]> answer = CONFIGURATION_ANSWERS.get(extensionPointId);
     if (answer == null) {
       answer = invocation -> {
         List<IConfigurationElement> mockedResult = Lists.newArrayList((IConfigurationElement[]) invocation.callRealMethod());
-        mockedResult.addAll(configurationElements.get(extensionPointId));
+        mockedResult.addAll(CONFIGURATION_ELEMENTS.get(extensionPointId));
         return mockedResult.toArray(new IConfigurationElement[mockedResult.size()]);
       };
-      configurationAnswers.put(extensionPointId, answer);
+      CONFIGURATION_ANSWERS.put(extensionPointId, answer);
       when(registrySpy.getConfigurationElementsFor(extensionPointId)).thenAnswer(answer);
     }
     IConfigurationElement mocked = mock(IConfigurationElement.class);
-    configurationElements.put(extensionPointId, mocked);
+    CONFIGURATION_ELEMENTS.put(extensionPointId, mocked);
     return mocked;
   }
 
@@ -132,8 +132,8 @@ public final class ExtensionRegistryMock {
    *          the {@link IConfigurationElement} to unmock, must not be {@code null}
    */
   public static void unMock(final String extensionPointId, final IConfigurationElement mockedElement) {
-    configurationElements.remove(extensionPointId, mockedElement);
-    if (configurationElements.isEmpty()) {
+    CONFIGURATION_ELEMENTS.remove(extensionPointId, mockedElement);
+    if (CONFIGURATION_ELEMENTS.isEmpty()) {
       unMockRegistry();
     }
   }
@@ -145,8 +145,8 @@ public final class ExtensionRegistryMock {
    *          the fully-qualified id for the extension point, must not be {@code null}
    */
   public static void unMock(final String extensionPointId) {
-    configurationElements.removeAll(extensionPointId);
-    if (configurationElements.isEmpty()) {
+    CONFIGURATION_ELEMENTS.removeAll(extensionPointId);
+    if (CONFIGURATION_ELEMENTS.isEmpty()) {
       unMockRegistry();
     }
   }
@@ -159,8 +159,8 @@ public final class ExtensionRegistryMock {
    */
   @SuppressWarnings("restriction") // for accessing RegistryProviderFactory
   public static void unMockRegistry() {
-    configurationElements.clear();
-    configurationAnswers.clear();
+    CONFIGURATION_ELEMENTS.clear();
+    CONFIGURATION_ANSWERS.clear();
     registrySpy = null;
     org.eclipse.core.internal.registry.RegistryProviderFactory.releaseDefault(); // restricted
     try {
@@ -182,7 +182,7 @@ public final class ExtensionRegistryMock {
   public static void assertUnMocked() {
     if (registrySpy != null) {
       try {
-        String extensionPointId = configurationElements.keySet().iterator().next();
+        String extensionPointId = CONFIGURATION_ELEMENTS.keySet().iterator().next();
         Assertions.fail("Extension point " + extensionPointId + " still has mocked configuration elements."); //$NON-NLS-1$ //$NON-NLS-2$
       } catch (NoSuchElementException e) { // shouldn't happen
         throw new IllegalStateException("The extension registry mock is in an unexpected state.", e); //$NON-NLS-1$

@@ -105,8 +105,8 @@ public class GeneratorSupport {
         CURRENT_SCOPE.set(enclosingScope);
       }
       ResourceLoaderFactory.setCurrentThreadResourceLoader(oldResourceLoader);
-      if (resourceLoader instanceof CustomResourceLoader) {
-        ((CustomResourceLoader) resourceLoader).close();
+      if (resourceLoader instanceof CustomResourceLoader customResourceLoader) {
+        customResourceLoader.close();
       }
     }
   }

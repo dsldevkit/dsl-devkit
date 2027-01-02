@@ -116,7 +116,7 @@ public class FormatValidator extends AbstractFormatValidator {
       final boolean selfAccessOnly = Iterators.all(grammarElementAccessors, new Predicate<EObject>() {
         @Override
         public boolean apply(final EObject input) {
-          return input instanceof GrammarElementReference && ((GrammarElementReference) input).getSelf() != null;
+          return input instanceof GrammarElementReference grammarElementReference && grammarElementReference.getSelf() != null;
         }
       });
       if (!selfAccessOnly) {

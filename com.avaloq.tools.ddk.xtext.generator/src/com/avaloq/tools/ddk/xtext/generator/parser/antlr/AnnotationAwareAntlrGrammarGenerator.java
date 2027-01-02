@@ -283,8 +283,8 @@ public class AnnotationAwareAntlrGrammarGenerator extends AbstractAnnotationAwar
   @Override
   protected String compileInit(final AbstractRule it, final AntlrOptions options) {
     final StringConcatenation builder = new StringConcatenation(LF);
-    if (it instanceof ParserRule) {
-      builder.append(AntlrGrammarGenUtil.getParameterList((ParserRule) it, !this.isPassCurrentIntoFragment(), this.getCurrentType()));
+    if (it instanceof ParserRule parserRule) {
+      builder.append(AntlrGrammarGenUtil.getParameterList(parserRule, !this.isPassCurrentIntoFragment(), this.getCurrentType()));
     }
     builder.append(" returns ");
     builder.append(this.compileReturns(it, options));
@@ -317,11 +317,11 @@ public class AnnotationAwareAntlrGrammarGenerator extends AbstractAnnotationAwar
     if (it instanceof EnumRule) {
       return "[Enumerator current=null]";
     }
-    if (it instanceof ParserRule) {
-      if (GrammarUtil.isDatatypeRule(AntlrGrammarGenUtil.<ParserRule>getOriginalElement((ParserRule) it))) {
+    if (it instanceof ParserRule parserRule) {
+      if (GrammarUtil.isDatatypeRule(AntlrGrammarGenUtil.<ParserRule>getOriginalElement(parserRule))) {
         return "[AntlrDatatypeRuleToken current=new AntlrDatatypeRuleToken()]";
       }
-      if (GrammarUtil.isEObjectFragmentRule(AntlrGrammarGenUtil.<ParserRule>getOriginalElement((ParserRule) it))) {
+      if (GrammarUtil.isEObjectFragmentRule(AntlrGrammarGenUtil.<ParserRule>getOriginalElement(parserRule))) {
         return "[" + this.getCurrentType() + " current=in_current]";
       }
       return "[" + this.getCurrentType() + " current=null]";
@@ -871,7 +871,7 @@ public class AnnotationAwareAntlrGrammarGenerator extends AbstractAnnotationAwar
       final AbstractRule rule = it.getRule();
       if ((rule instanceof EnumRule && GrammarUtil.isAssigned(it)) || (rule instanceof ParserRule && GrammarUtil.isAssigned(it))) {
         return super._ebnf2(it, options, supportActions);
-      } else if (rule instanceof EnumRule || (rule instanceof ParserRule && GrammarUtil.isDatatypeRule(AntlrGrammarGenUtil.<ParserRule>getOriginalElement((ParserRule) rule)))) {
+      } else if (rule instanceof EnumRule || (rule instanceof ParserRule parserRule && GrammarUtil.isDatatypeRule(AntlrGrammarGenUtil.<ParserRule>getOriginalElement(parserRule)))) {
         final StringConcatenation builder = new StringConcatenation(LF);
         if (this.annotations.isGatedPredicateRequired(it)) {
           builder.append(this.annotations.generateGatedPredicate(it));

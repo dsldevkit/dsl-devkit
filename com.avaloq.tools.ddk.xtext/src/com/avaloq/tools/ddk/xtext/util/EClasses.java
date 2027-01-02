@@ -50,8 +50,8 @@ public final class EClasses {
         return (EClass) ePackage.eResource().getEObject(uri.fragment());
       }
       for (EClassifier eClassifier : ePackage.getEClassifiers()) {
-        if (EcoreUtil.getURI(eClassifier).equals(uri) && eClassifier instanceof EClass) {
-          return (EClass) eClassifier;
+        if (EcoreUtil.getURI(eClassifier).equals(uri) && eClassifier instanceof EClass eClass) {
+          return eClass;
         }
       }
     }
@@ -75,8 +75,8 @@ public final class EClasses {
       return eObject instanceof EReference ? (EReference) eObject : null; // NOPMD Null assignment
     }
     for (EClassifier eClassifier : ePackage.getEClassifiers()) {
-      if (eClassifier instanceof EClass) {
-        for (EReference ref : ((EClass) eClassifier).getEReferences()) {
+      if (eClassifier instanceof EClass eClass) {
+        for (EReference ref : eClass.getEReferences()) {
           if (EcoreUtil.getURI(ref).equals(uri)) {
             return ref;
           }

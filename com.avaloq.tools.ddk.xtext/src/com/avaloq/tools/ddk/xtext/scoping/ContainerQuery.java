@@ -96,10 +96,10 @@ public class ContainerQuery {
    *           if the type cannot be converted to EClass
    */
   public void setType(final Object type) {
-    if (type instanceof EReference) {
-      this.type = ((EReference) type).getEReferenceType();
-    } else if (type instanceof EClass) {
-      this.type = (EClass) type;
+    if (type instanceof EReference reference) {
+      this.type = reference.getEReferenceType();
+    } else if (type instanceof EClass eClass) {
+      this.type = eClass;
     } else {
       throw new IllegalArgumentException("Cannot convert type to EClass: " + type); //$NON-NLS-1$
     }
@@ -250,14 +250,14 @@ public class ContainerQuery {
    */
   @SuppressWarnings("nls")
   public Iterable<IEObjectDescription> execute(final Resource resource) {
-    if (!(resource instanceof LazyLinkingResource)) {
+    if (!(resource instanceof LazyLinkingResource lazyLinkingResource)) {
       throw new IllegalStateException("Resource is not a LazyLinkingResource " + (resource != null ? resource.getURI() : ""));
     }
-    final IScopeProvider scopeProvider = EObjectUtil.getScopeProviderByResource((LazyLinkingResource) resource);
-    if (!(scopeProvider instanceof AbstractPolymorphicScopeProvider)) {
+    final IScopeProvider scopeProvider = EObjectUtil.getScopeProviderByResource(lazyLinkingResource);
+    if (!(scopeProvider instanceof AbstractPolymorphicScopeProvider polymorphicScopeProvider)) {
       throw new IllegalStateException("Scope provider is not an AbstractPolymorphicScopeProvider scope provider.");
     }
-    return execute(((AbstractPolymorphicScopeProvider) scopeProvider).getVisibleContainers((LazyLinkingResource) resource));
+    return execute(polymorphicScopeProvider.getVisibleContainers(lazyLinkingResource));
   }
 
   /**

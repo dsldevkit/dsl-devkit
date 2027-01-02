@@ -85,8 +85,8 @@ public class JdtFallbackTypeProviderFactory extends JdtTypeProviderFactory {
   @Override
   public IJvmTypeProvider findTypeProvider(final ResourceSet resourceSet) {
     IJvmTypeProvider result = super.findTypeProvider(resourceSet);
-    if ((result instanceof IJdtTypeProvider) && !(result instanceof JdtFallbackTypeProvider)) {
-      return createBundleAwareDelegate((IJdtTypeProvider) result, resourceSet);
+    if ((result instanceof IJdtTypeProvider jdtTypeProvider) && !(result instanceof JdtFallbackTypeProvider)) {
+      return createBundleAwareDelegate(jdtTypeProvider, resourceSet);
     }
     return result;
   }

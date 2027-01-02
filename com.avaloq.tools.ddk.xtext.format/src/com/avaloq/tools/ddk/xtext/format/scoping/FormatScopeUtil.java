@@ -67,8 +67,7 @@ class FormatScopeUtil {
   @SuppressWarnings("unchecked")
   protected <T extends CompoundElement> List<T> getCompoundElements(final AbstractRule parent, final Class<T> compoundType) {
     AbstractElement alternatives = parent.getAlternatives();
-    if (alternatives instanceof Alternatives) {
-      Alternatives group = (Alternatives) alternatives;
+    if (alternatives instanceof Alternatives group) {
       return Lists.newArrayList(Iterables.filter(group.getElements(), compoundType));
     } else if (alternatives instanceof CompoundElement) {
       return Lists.newArrayList(Iterables.filter(alternatives.eContents(), compoundType));

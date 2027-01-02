@@ -34,8 +34,7 @@ public class EditorRegExMatcher extends BaseMatcher<IEditorReference> {
 
   @Override
   public boolean matches(final Object item) {
-    if (item instanceof IEditorReference) {
-      IEditorReference ref = (IEditorReference) item;
+    if (item instanceof IEditorReference ref) {
       regExMatcher.reset(ref.getName());
       if (regExMatcher.matches()) {
         return true;

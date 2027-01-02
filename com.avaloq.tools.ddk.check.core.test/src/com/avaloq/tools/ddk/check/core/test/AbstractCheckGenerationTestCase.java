@@ -89,8 +89,8 @@ public class AbstractCheckGenerationTestCase {
     // We also should have some Jvm model here.
     JvmType type = null;
     for (EObject obj : res.getContents()) {
-      if (obj instanceof JvmType) {
-        type = (JvmType) obj;
+      if (obj instanceof JvmType jvmType) {
+        type = jvmType;
         break;
       }
     }

@@ -67,8 +67,8 @@ public class CacheAdapter<V> extends AdapterImpl implements IResourceSetCache<V>
 
   @Override
   public boolean isAdapterForType(final Object type) {
-    if (type instanceof Class<?>) {
-      return ((Class<?>) type).isAssignableFrom(getClass());
+    if (type instanceof Class<?> clazz) {
+      return clazz.isAssignableFrom(getClass());
     }
     return type.getClass().isAssignableFrom(getClass());
   }

@@ -51,8 +51,8 @@ public class ImplicitReferencesAdapter extends AdapterImpl {
    */
   public static ImplicitReferencesAdapter find(final Resource resource) {
     for (Adapter adapter : resource.eAdapters()) {
-      if (adapter instanceof ImplicitReferencesAdapter) {
-        return (ImplicitReferencesAdapter) adapter;
+      if (adapter instanceof ImplicitReferencesAdapter implicitReferencesAdapter) {
+        return implicitReferencesAdapter;
       }
     }
     return null;

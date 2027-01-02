@@ -96,13 +96,13 @@ public class CheckBatchLinkableResourceStorageWritable extends BatchLinkableReso
     }
 
     // Adapted from the BatchLinkableResourceStorageWritable base class
-    if (resource instanceof BatchLinkableResource) {
+    if (resource instanceof BatchLinkableResource batchLinkableResource) {
       zipEntry = new ZipEntry("associations");
       zipEntry.setTime(CONSTANT_DATETIME_MILLIS); // Unique to this class
       zipOut.putNextEntry(zipEntry);
       BufferedOutputStream buffOut = new BufferedOutputStream(zipOut);
       try {
-        writeAssociationsAdapter((BatchLinkableResource) resource, buffOut);
+        writeAssociationsAdapter(batchLinkableResource, buffOut);
       } finally {
         buffOut.flush();
         zipOut.closeEntry();

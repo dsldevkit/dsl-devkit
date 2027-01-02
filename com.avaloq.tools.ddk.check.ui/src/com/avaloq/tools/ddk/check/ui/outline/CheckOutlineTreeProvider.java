@@ -67,12 +67,12 @@ public class CheckOutlineTreeProvider extends BackgroundOutlineTreeProvider {
    */
   @Override
   public void createChildren(final IOutlineNode parentNode, final EObject modelElement) {
-    if (modelElement instanceof Category) {
-      for (final Check c : ((Category) modelElement).getChecks()) {
+    if (modelElement instanceof Category category) {
+      for (final Check c : category.getChecks()) {
         createNode(parentNode, c);
       }
-    } else if (modelElement instanceof Check) {
-      for (final Context c : ((Check) modelElement).getContexts()) {
+    } else if (modelElement instanceof Check check) {
+      for (final Context c : check.getContexts()) {
         createNode(parentNode, c);
       }
     } else {
@@ -89,8 +89,8 @@ public class CheckOutlineTreeProvider extends BackgroundOutlineTreeProvider {
   protected boolean isLeaf(final EObject context) {
     if (context instanceof Context) {
       return true;
-    } else if (context instanceof Check) {
-      return ((Check) context).getContexts().isEmpty();
+    } else if (context instanceof Check check) {
+      return check.getContexts().isEmpty();
     } else {
       return super.isLeaf(context);
     }

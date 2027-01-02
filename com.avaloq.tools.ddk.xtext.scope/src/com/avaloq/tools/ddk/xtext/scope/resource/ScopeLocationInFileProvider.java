@@ -25,8 +25,8 @@ public class ScopeLocationInFileProvider extends DefaultLocationInFileProvider {
 
   @Override
   protected EStructuralFeature getIdentifierFeature(final EObject obj) {
-    if (obj instanceof ScopeDefinition) {
-      return ((ScopeDefinition) obj).getContextType() != null ? ScopePackage.Literals.SCOPE_DEFINITION__CONTEXT_TYPE
+    if (obj instanceof ScopeDefinition scopeDefinition) {
+      return scopeDefinition.getContextType() != null ? ScopePackage.Literals.SCOPE_DEFINITION__CONTEXT_TYPE
           : ScopePackage.Literals.SCOPE_DEFINITION__TARGET_TYPE;
     }
     return super.getIdentifierFeature(obj);

@@ -207,8 +207,8 @@ public class CheckProjectHelper {
         for (IPackageFragmentRoot root : JavaCore.create(project).getAllPackageFragmentRoots()) {
           if (root.getKind() == IPackageFragmentRoot.K_SOURCE) {
             for (IJavaElement element : root.getChildren()) {
-              if (element instanceof IPackageFragment && packageName.equals(element.getElementName())
-                  && ((IPackageFragment) element).getCompilationUnit(fileName).exists()) {
+              if (element instanceof IPackageFragment packageFragment && packageName.equals(element.getElementName())
+                  && packageFragment.getCompilationUnit(fileName).exists()) {
                 return true;
               }
             }

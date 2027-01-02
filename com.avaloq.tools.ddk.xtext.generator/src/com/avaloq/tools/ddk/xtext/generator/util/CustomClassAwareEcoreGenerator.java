@@ -162,8 +162,7 @@ public class CustomClassAwareEcoreGenerator extends EcoreGenerator {
     ResourceSet resSet = new ResourceSetImpl();
     Resource resource = resSet.getResource(URI.createURI(genModel), true);
     for (EObject obj : resource.getContents()) {
-      if (obj instanceof GenModel) {
-        GenModel model = (GenModel) obj;
+      if (obj instanceof GenModel model) {
         addSourcePathForPlugin(model.getModelPluginID());
         for (GenPackage usedPackage : model.getUsedGenPackages()) {
           addSourcePathForPlugin(usedPackage.getGenModel().getModelPluginID());

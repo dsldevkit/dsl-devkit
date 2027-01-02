@@ -73,8 +73,8 @@ public class GeneratorUtil {
       @Override
       public Void caseParserRule(final ParserRule object) {
         EClassifier eClassifier = object.getType().getClassifier();
-        if (eClassifier instanceof EClass) {
-          result.add((EClass) eClassifier);
+        if (eClassifier instanceof EClass eClass) {
+          result.add(eClass);
         }
         return null;
       }

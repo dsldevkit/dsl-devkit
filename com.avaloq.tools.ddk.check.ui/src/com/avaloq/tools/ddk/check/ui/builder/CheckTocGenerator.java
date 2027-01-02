@@ -84,8 +84,7 @@ public class CheckTocGenerator {
 
     IDocumentElementNode[] children = model.getToc().getChildNodes();
     for (IDocumentElementNode child : children) {
-      if (child instanceof TocTopic) {
-        TocTopic topic = (TocTopic) child;
+      if (child instanceof TocTopic topic) {
         if (reference.equals(topic.getFieldRef())) { // NOPMD
           model.getToc().removeChildNode(child);
         }
@@ -183,11 +182,11 @@ public class CheckTocGenerator {
     String childLabel;
     boolean added = false;
     for (IDocumentElementNode child : children) {
-      if (child instanceof TocTopic) {
-        childLabel = ((TocTopic) child).getFieldLabel();
+      if (child instanceof TocTopic childTopic) {
+        childLabel = childTopic.getFieldLabel();
         if (childLabel.compareTo(label) > 0) {
           // childLabel is alphabetically after the label of the new toc
-          model.getToc().addChild(topic, (TocTopic) child, true);
+          model.getToc().addChild(topic, childTopic, true);
           added = true;
           break;
         }
